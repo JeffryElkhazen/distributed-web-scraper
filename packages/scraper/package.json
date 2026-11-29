@@ -1,0 +1,24 @@
+{
+  "name": "@scraper/scraper",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@scraper/shared": "*",
+    "cheerio": "^1.0.0",
+    "playwright-core": "^1.50.0",
+    "robots-parser": "^3.0.1"
+  }
+}
