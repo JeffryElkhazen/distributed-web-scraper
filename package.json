@@ -17,7 +17,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "export:sample": "tsx scripts/export-sample-data.ts"
+    "export:sample": "tsx scripts/export-sample-data.ts",
+    "benchmark:scaling": "tsx scripts/benchmark-scaling.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.18.0",

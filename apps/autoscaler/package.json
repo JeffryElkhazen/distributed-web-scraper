@@ -1,0 +1,16 @@
+{
+  "name": "@scraper/autoscaler",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@scraper/queue": "*",
+    "@scraper/shared": "*"
+  }
+}

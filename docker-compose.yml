@@ -121,6 +121,32 @@ services:
     ports:
       - '${WEB_PORT:-8080}:80'
 
+  # Bonus (+5 pts): Queue-length worker autoscaler.
+  # Start with: docker compose --profile autoscale up --build
+  autoscaler:
+    profiles: ['autoscale']
+    build:
+      context: .
+      dockerfile: apps/autoscaler/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+      worker:
+        condition: service_started
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      DATABASE_URL: ${DATABASE_URL:-postgresql://scraper:change_me_postgres_password@postgres:5432/scraper}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      JWT_SECRET: ${JWT_SECRET:-change_me_at_least_32_characters_long_secret_key}
+      AUTOSCALE_MIN_WORKERS: ${AUTOSCALE_MIN_WORKERS:-1}
+      AUTOSCALE_MAX_WORKERS: ${AUTOSCALE_MAX_WORKERS:-6}
+      AUTOSCALE_QUEUE_HIGH_WATERMARK: ${AUTOSCALE_QUEUE_HIGH_WATERMARK:-50}
+      AUTOSCALE_QUEUE_LOW_WATERMARK: ${AUTOSCALE_QUEUE_LOW_WATERMARK:-5}
+      AUTOSCALE_COOLDOWN_MS: ${AUTOSCALE_COOLDOWN_MS:-30000}
+
 volumes:
   postgres_data:
   redis_data:

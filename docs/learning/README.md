@@ -13,8 +13,8 @@ This folder documents **how** each task in the Distributed Web Scraper (Phase 1)
 - [Task 6 — Site Adapters (Sites A, B, C) & Sample Data Export](./task-06-site-adapters-and-export.md)
 - [Task 7 — Authenticated REST API, RBAC & Full-Text Search](./task-07-rest-api-and-fts.md)
 - [Task 8 — Web UI Dashboard (React + Vite)](./task-08-web-ui.md)
+- [Task 9 — Scaling Benchmark & Queue-Length Autoscaler (Bonus)](./task-09-benchmark-and-autoscaler.md)
 
 ## Upcoming Tasks
 
-- Task 9 — Scaling Benchmark & Queue-Length Autoscaler (Bonus) _(Next)_
-- Task 10 — Final Report, README & Demo Video Script
+- Task 10 — Final Report, README & Demo Video Script _(Next)_

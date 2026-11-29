@@ -28,3 +28,9 @@ export {
   type SiteId,
   type UserRole,
 } from './schemas/crawl.js';
+export {
+  computeBenchmarkSummary,
+  formatBenchmarkMarkdown,
+  type BenchmarkRow,
+  type BenchmarkRunInput,
+} from './utils/benchmark.js';

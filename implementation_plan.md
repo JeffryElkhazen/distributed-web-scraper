@@ -261,5 +261,5 @@ The project is split into **10 modular tasks** organized by dependency order. Ea
 - [x] **Task 6:** Site Adapters (Sites A, B, C) & Sample Data Export
 - [x] **Task 7:** Authenticated REST API, RBAC & Full-Text Search
 - [x] **Task 8:** Web UI Dashboard (React + Vite)
-- [ ] **Task 9:** Scaling Benchmark & Queue-Length Autoscaler (Bonus) *(Next)*
-- [ ] **Task 10:** Final Report, README & Demo Video Script
+- [x] **Task 9:** Scaling Benchmark & Queue-Length Autoscaler (Bonus)
+- [ ] **Task 10:** Final Report, README & Demo Video Script *(Next)*
