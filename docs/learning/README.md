@@ -11,10 +11,10 @@ This folder documents **how** each task in the Distributed Web Scraper (Phase 1)
 - [Task 4 — Local Fault & Benchmark Test Server](./task-04-test-server.md)
 - [Task 5 — Distributed Queue, Stateless Workers & Fault Tolerance](./task-05-distributed-workers.md)
 - [Task 6 — Site Adapters (Sites A, B, C) & Sample Data Export](./task-06-site-adapters-and-export.md)
+- [Task 7 — Authenticated REST API, RBAC & Full-Text Search](./task-07-rest-api-and-fts.md)
 
 ## Upcoming Tasks
 
-- Task 7 — Authenticated REST API, RBAC & Full-Text Search _(Next)_
-- Task 8 — Web UI Dashboard (React + Vite)
+- Task 8 — Web UI Dashboard (React + Vite) _(Next)_
 - Task 9 — Scaling Benchmark & Queue-Length Autoscaler (Bonus)
 - Task 10 — Final Report, README & Demo Video Script

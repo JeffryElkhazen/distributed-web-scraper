@@ -259,7 +259,7 @@ The project is split into **10 modular tasks** organized by dependency order. Ea
 - [x] **Task 4:** Local Fault & Benchmark Test Server
 - [x] **Task 5:** Distributed Queue, Stateless Workers & Fault Tolerance
 - [x] **Task 6:** Site Adapters (Sites A, B, C) & Sample Data Export
-- [ ] **Task 7:** Authenticated REST API, RBAC & Full-Text Search *(Next)*
-- [ ] **Task 8:** Web UI Dashboard (React + Vite)
+- [x] **Task 7:** Authenticated REST API, RBAC & Full-Text Search
+- [ ] **Task 8:** Web UI Dashboard (React + Vite) *(Next)*
 - [ ] **Task 9:** Scaling Benchmark & Queue-Length Autoscaler (Bonus)
 - [ ] **Task 10:** Final Report, README & Demo Video Script
