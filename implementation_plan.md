@@ -255,8 +255,8 @@ The project is split into **10 modular tasks** organized by dependency order. Ea
 - [x] **Task 0:** Theme, Site Selection & Compliance Audit
 - [x] **Task 1:** Environment Setup, Docker Compose & CI Pipeline
 - [x] **Task 2:** Database Schema, Versioning & Zod Validation
-- [ ] **Task 3:** Scraping Engine, Politeness & Structured Cleaning *(Next)*
-- [ ] **Task 4:** Local Fault & Benchmark Test Server
+- [x] **Task 3:** Scraping Engine, Politeness & Structured Cleaning
+- [ ] **Task 4:** Local Fault & Benchmark Test Server *(Next)*
 - [ ] **Task 5:** Distributed Queue, Stateless Workers & Fault Tolerance
 - [ ] **Task 6:** Site Adapters (Sites A, B, C) & Sample Data Export
 - [ ] **Task 7:** Authenticated REST API, RBAC & Full-Text Search

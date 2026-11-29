@@ -7,11 +7,11 @@ This folder documents **how** each task in the Distributed Web Scraper (Phase 1)
 - [Task 0 — Theme, Site Selection & Compliance Audit](./task-00-sites-and-compliance.md)
 - [Task 1 — Environment Setup, Docker Compose & CI Pipeline](./task-01-environment-setup.md)
 - [Task 2 — Database Schema, Versioning & Zod Validation](./task-02-database-and-validation.md)
+- [Task 3 — Scraping Engine, Politeness & Structured Cleaning](./task-03-scraping-engine.md)
 
 ## Upcoming Tasks
 
-- Task 3 — Scraping Engine, Politeness & Structured Cleaning _(Next)_
-- Task 4 — Local Fault & Benchmark Test Server
+- Task 4 — Local Fault & Benchmark Test Server _(Next)_
 - Task 5 — Distributed Queue, Stateless Workers & Fault Tolerance
 - Task 6 — Site Adapters (Sites A, B, C) & Sample Data Export
 - Task 7 — Authenticated REST API, RBAC & Full-Text Search
