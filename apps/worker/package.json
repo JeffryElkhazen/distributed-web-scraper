@@ -10,6 +10,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@scraper/db": "*",
+    "@scraper/queue": "*",
+    "@scraper/scraper": "*",
     "@scraper/shared": "*"
   }
 }

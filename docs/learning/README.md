@@ -9,11 +9,11 @@ This folder documents **how** each task in the Distributed Web Scraper (Phase 1)
 - [Task 2 — Database Schema, Versioning & Zod Validation](./task-02-database-and-validation.md)
 - [Task 3 — Scraping Engine, Politeness & Structured Cleaning](./task-03-scraping-engine.md)
 - [Task 4 — Local Fault & Benchmark Test Server](./task-04-test-server.md)
+- [Task 5 — Distributed Queue, Stateless Workers & Fault Tolerance](./task-05-distributed-workers.md)
 
 ## Upcoming Tasks
 
-- Task 5 — Distributed Queue, Stateless Workers & Fault Tolerance _(Next)_
-- Task 6 — Site Adapters (Sites A, B, C) & Sample Data Export
+- Task 6 — Site Adapters (Sites A, B, C) & Sample Data Export _(Next)_
 - Task 7 — Authenticated REST API, RBAC & Full-Text Search
 - Task 8 — Web UI Dashboard (React + Vite)
 - Task 9 — Scaling Benchmark & Queue-Length Autoscaler (Bonus)
