@@ -35,3 +35,4 @@ npm run test:coverage
 - `apps/api` — Authenticated REST API with OpenAPI/Swagger and PostgreSQL Full-Text Search
 - `apps/web` — React + Vite dashboard UI (served via Nginx)
 - `apps/test-server` — Deterministic local HTTP server for fault injection & scaling benchmarks
+- `docs/learning` — Task-by-task "How & Why" architectural learning guides ([index](./docs/learning/README.md))
