@@ -30,3 +30,20 @@ export {
 } from './repositories/crawl-dlq-repository.js';
 export { findUserByEmail, upsertUser, type UserRecord } from './repositories/user-repository.js';
 export { buildSampleExport, type ExportedDocument, type SampleExportPayload } from './export.js';
+export {
+  getCrawlById,
+  getDlqJobById,
+  getDocumentById,
+  getDocumentVersions,
+  getRawPageById,
+  listCrawls,
+  listDlqJobs,
+  listDocuments,
+  searchDocuments,
+  type DocumentDetailRow,
+  type DocumentSummaryRow,
+  type DocumentVersionRow,
+  type PaginatedResult,
+  type RawPageRow,
+  type SearchResultRow,
+} from './repositories/query-repository.js';
