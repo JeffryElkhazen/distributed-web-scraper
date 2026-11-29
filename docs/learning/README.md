@@ -14,7 +14,9 @@ This folder documents **how** each task in the Distributed Web Scraper (Phase 1)
 - [Task 7 — Authenticated REST API, RBAC & Full-Text Search](./task-07-rest-api-and-fts.md)
 - [Task 8 — Web UI Dashboard (React + Vite)](./task-08-web-ui.md)
 - [Task 9 — Scaling Benchmark & Queue-Length Autoscaler (Bonus)](./task-09-benchmark-and-autoscaler.md)
+- [Task 10 — Final Report, README & Demo Video Preparation](./task-10-report-and-deliverables.md)
 
-## Upcoming Tasks
+## Report & Demo Deliverables
 
-- Task 10 — Final Report, README & Demo Video Script _(Next)_
+- [Final Phase 1 Report Draft (all 7 sections)](../report/phase1-report.md)
+- [Narrated Demo Video Script (<= 10 minutes)](../report/demo-video-script.md)
