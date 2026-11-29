@@ -240,6 +240,42 @@ export async function upsertVersionedDocument(
   }
 }
 
+export async function getDocumentCacheHeaders(
+  db: QueryExecutor,
+  url: string,
+): Promise<{
+  readonly etag?: string | undefined;
+  readonly lastModified?: string | undefined;
+} | null> {
+  const result = await db.query<{ etag: string | null; last_modified: string | null }>(
+    'SELECT etag, last_modified FROM documents WHERE url = $1',
+    [url],
+  );
+  const row = result.rows[0];
+  if (!row) {
+    return null;
+  }
+  return Object.freeze({
+    etag: row.etag ?? undefined,
+    lastModified: row.last_modified ?? undefined,
+  });
+}
+
+export async function touchDocumentUnchanged(
+  db: QueryExecutor,
+  url: string,
+  crawlId: string,
+): Promise<void> {
+  await db.query(
+    `UPDATE documents
+     SET status = 'active',
+         last_seen_crawl_id = $2,
+         last_crawled_at = NOW()
+     WHERE url = $1`,
+    [url, crawlId],
+  );
+}
+
 export async function markMissingDocumentsRemoved(
   db: QueryExecutor,
   site: string,

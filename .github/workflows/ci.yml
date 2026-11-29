@@ -23,7 +23,7 @@ jobs:
         run: npm ci
 
       - name: Build internal packages
-        run: npm run build --workspace=@scraper/shared && npm run build --workspace=@scraper/db && npm run build --workspace=@scraper/scraper
+        run: npm run build --workspace=@scraper/shared && npm run build --workspace=@scraper/db && npm run build --workspace=@scraper/scraper && npm run build --workspace=@scraper/queue
 
       - name: TypeScript typecheck
         run: npm run typecheck

@@ -7,9 +7,11 @@ export {
 } from './client.js';
 export { loadMigrations, runMigrations, type MigrationFile } from './migrate.js';
 export {
+  getDocumentCacheHeaders,
   markMissingDocumentsRemoved,
   savePageLinks,
   saveRawPage,
+  touchDocumentUnchanged,
   upsertVersionedDocument,
   type SaveRawPageInput,
   type UpsertDocumentInput,
