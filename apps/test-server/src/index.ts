@@ -1,17 +1,7 @@
-import http from 'node:http';
+import { createTestServer } from './server.js';
 
 const port = Number(process.env['TEST_SERVER_PORT'] ?? 4000);
-
-const server = http.createServer((req, res) => {
-  if (req.url === '/health' && req.method === 'GET') {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ status: 'ok', service: 'test-server' }));
-    return;
-  }
-
-  res.writeHead(404, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify({ error: 'Not Found' }));
-});
+const server = createTestServer({ totalBooks: 550, defaultDelayMs: 0 });
 
 server.listen(port, () => {
   console.log(`[test-server] listening on port ${port}`);
