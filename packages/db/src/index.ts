@@ -29,3 +29,4 @@ export {
   type UpsertDlqJobInput,
 } from './repositories/crawl-dlq-repository.js';
 export { findUserByEmail, upsertUser, type UserRecord } from './repositories/user-repository.js';
+export { buildSampleExport, type ExportedDocument, type SampleExportPayload } from './export.js';

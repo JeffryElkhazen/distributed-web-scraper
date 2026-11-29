@@ -1,0 +1,114 @@
+import { readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { cleanHtmlDocument } from '../src/html-cleaner.js';
+import { getSiteConfig, listSiteConfigs } from '../src/sites/registry.js';
+
+const fixturesDir = join(dirname(fileURLToPath(import.meta.url)), 'fixtures');
+
+describe('Site adapters registry', () => {
+  it('registers all 3 target sites plus test-server with correct fetch modes', () => {
+    const configs = listSiteConfigs();
+    expect(configs.map((c) => c.id)).toEqual([
+      'books-toscrape',
+      'librivox',
+      'standardebooks',
+      'test-server',
+    ]);
+
+    expect(getSiteConfig('books-toscrape').fetchMode).toBe('http');
+    expect(getSiteConfig('librivox').fetchMode).toBe('playwright');
+    expect(getSiteConfig('standardebooks').fetchMode).toBe('http');
+    expect(getSiteConfig('test-server').fetchMode).toBe('http');
+  });
+
+  it('extracts structured Books to Scrape fields (price, rating, stock, UPC) from saved fixture', async () => {
+    const html = await readFile(join(fixturesDir, 'book-page.html'), 'utf8');
+    const site = getSiteConfig('books-toscrape');
+
+    const cleaned = cleanHtmlDocument({
+      html,
+      url: 'https://books.toscrape.com/catalogue/a-light-in-the-attic_1000/index.html',
+      site: site.id,
+      extractSiteFields: site.extractSiteFields,
+    });
+
+    expect(cleaned.siteFields).toEqual({
+      price: 51.77,
+      currency: 'GBP',
+      rating: 3,
+      inStock: true,
+      stockCount: 22,
+      upc: 'a897fe39b1053632',
+      category: 'Poetry',
+    });
+
+    expect(site.shouldFollowLink?.('https://books.toscrape.com/catalogue/page-2.html')).toBe(true);
+    expect(site.shouldFollowLink?.('https://books.toscrape.com/media/cache/img.jpg')).toBe(false);
+  });
+
+  it('extracts LibriVox fields (author, runtime, language, genre, chapterCount) and skips MP3 links', async () => {
+    const html = await readFile(join(fixturesDir, 'librivox-book.html'), 'utf8');
+    const site = getSiteConfig('librivox');
+
+    const cleaned = cleanHtmlDocument({
+      html,
+      url: 'https://librivox.org/pride-and-prejudice-by-jane-austen/',
+      site: site.id,
+      extractSiteFields: site.extractSiteFields,
+    });
+
+    expect(cleaned.siteFields).toEqual({
+      author: 'Jane Austen (1775 - 1817)',
+      runtime: '11:35:22',
+      language: 'English',
+      genre: 'Romance, Published 1800 -1900',
+      chapterCount: 2,
+    });
+
+    // Verifies LibriVox chapter table is preserved as a structured table block!
+    const tableBlock = cleaned.blocks.find((b) => b.type === 'table');
+    expect(tableBlock?.type).toBe('table');
+    if (tableBlock?.type === 'table') {
+      expect(tableBlock.headers).toEqual(['Section', 'Chapter', 'Reader', 'Time']);
+      expect(tableBlock.rows).toHaveLength(2);
+    }
+
+    expect(
+      site.shouldFollowLink?.('https://librivox.org/sense-and-sensibility-by-jane-austen/'),
+    ).toBe(true);
+    expect(
+      site.shouldFollowLink?.(
+        'https://librivox.org/pride-and-prejudice-by-jane-austen/download.mp3',
+      ),
+    ).toBe(false);
+  });
+
+  it('extracts Standard Ebooks fields (author, subjects) and filters download links', async () => {
+    const html = await readFile(join(fixturesDir, 'ebook-page.html'), 'utf8');
+    const site = getSiteConfig('standardebooks');
+
+    const cleaned = cleanHtmlDocument({
+      html,
+      url: 'https://standardebooks.org/ebooks/jane-austen/pride-and-prejudice',
+      site: site.id,
+      extractSiteFields: site.extractSiteFields,
+    });
+
+    expect(cleaned.siteFields).toEqual({
+      author: 'Jane Austen',
+      subjects: ['Fiction', 'Romance', 'Social classes -- Fiction'],
+    });
+
+    expect(site.shouldFollowLink?.('https://standardebooks.org/ebooks?page=2')).toBe(true);
+    expect(
+      site.shouldFollowLink?.('https://standardebooks.org/ebooks/jane-austen/pride-and-prejudice'),
+    ).toBe(true);
+    expect(
+      site.shouldFollowLink?.(
+        'https://standardebooks.org/ebooks/jane-austen/pride-and-prejudice/downloads/book.epub',
+      ),
+    ).toBe(false);
+  });
+});

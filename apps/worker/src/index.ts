@@ -27,6 +27,7 @@ import {
 } from '@scraper/queue';
 import {
   DistributedDomainRateLimiter,
+  getSiteConfig,
   HttpFetcher,
   PlaywrightFetcher,
   RobotsService,
@@ -81,6 +82,8 @@ async function main(): Promise<void> {
       updateCrawlStatus: (crawlId, status) => updateCrawlStatus(pool, crawlId, status),
       upsertDlqJob: (input) => upsertDlqJob(pool, input),
     },
+    extractSiteFields: (site, $) => getSiteConfig(site).extractSiteFields($),
+    shouldFollowLink: (site, url) => getSiteConfig(site).shouldFollowLink?.(url) ?? true,
     log: {
       info: (msg) => console.log(`[worker:${workerId}] ${msg}`),
       warn: (msg) => console.warn(`[worker:${workerId}] ${msg}`),

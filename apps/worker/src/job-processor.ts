@@ -83,7 +83,11 @@ export interface WorkerJobDeps {
   };
   readonly enqueueChildJob: (payload: CrawlJobPayload) => Promise<void>;
   readonly dbOps: WorkerDbOps;
-  readonly extractSiteFields?: (site: string, $: CheerioAPI) => Record<string, unknown>;
+  readonly extractSiteFields?: (
+    site: CrawlJobPayload['site'],
+    $: CheerioAPI,
+  ) => Record<string, unknown>;
+  readonly shouldFollowLink?: (site: CrawlJobPayload['site'], url: string) => boolean;
   readonly log: WorkerLogger;
 }
 
@@ -235,6 +239,10 @@ export async function processCrawlJob(
           maxDepth: job.maxDepth,
         })
       ) {
+        continue;
+      }
+
+      if (deps.shouldFollowLink && !deps.shouldFollowLink(job.site, link.targetUrl)) {
         continue;
       }
 

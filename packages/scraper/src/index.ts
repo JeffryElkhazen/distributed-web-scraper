@@ -31,3 +31,9 @@ export {
   type FetchPageResult,
   type PageFetcher,
 } from './fetcher.js';
+export { booksToScrapeConfig } from './sites/books-toscrape.js';
+export { librivoxConfig } from './sites/librivox.js';
+export { standardEbooksConfig } from './sites/standardebooks.js';
+export { testServerConfig } from './sites/test-server.js';
+export { getSiteConfig, listSiteConfigs, SITE_CONFIGS } from './sites/registry.js';
+export type { SiteConfig } from './sites/types.js';
