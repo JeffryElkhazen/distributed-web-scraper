@@ -22,8 +22,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build shared package
-        run: npm run build --workspace=@scraper/shared
+      - name: Build internal packages
+        run: npm run build --workspace=@scraper/shared && npm run build --workspace=@scraper/db
 
       - name: TypeScript typecheck
         run: npm run typecheck

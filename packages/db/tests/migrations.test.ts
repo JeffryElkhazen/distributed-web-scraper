@@ -1,0 +1,88 @@
+import { describe, expect, it, vi } from 'vitest';
+import { loadMigrations, runMigrations } from '../src/migrate.js';
+import type { QueryExecutor, QueryResult, TransactionalPool } from '../src/client.js';
+
+describe('loadMigrations', () => {
+  it('loads 001_initial_schema.sql containing all required tables, constraints, and FTS index', async () => {
+    const migrations = await loadMigrations();
+    expect(migrations.length).toBeGreaterThanOrEqual(1);
+
+    const initial = migrations[0];
+    expect(initial?.name).toBe('001_initial_schema.sql');
+
+    const sql = initial?.sql ?? '';
+    for (const table of [
+      'users',
+      'crawls',
+      'raw_pages',
+      'documents',
+      'document_versions',
+      'page_links',
+      'dlq_jobs',
+    ]) {
+      expect(sql).toContain(`CREATE TABLE IF NOT EXISTS ${table}`);
+    }
+    expect(sql).toContain('tsvector');
+    expect(sql).toContain('USING GIN (search_vector)');
+  });
+});
+
+describe('runMigrations', () => {
+  it('applies only pending migrations inside transactions and skips already-applied ones', async () => {
+    const executed: string[] = [];
+
+    const client: QueryExecutor & { release: () => void } = {
+      query: vi.fn(async <T>(sql: string) => {
+        executed.push(sql.trim());
+        if (sql.includes('SELECT name FROM schema_migrations')) {
+          return { rows: [{ name: '001_already_applied.sql' }], rowCount: 1 } as QueryResult<T>;
+        }
+        return { rows: [], rowCount: 0 } as QueryResult<T>;
+      }),
+      release: vi.fn(),
+    };
+
+    const pool: TransactionalPool = {
+      query: client.query,
+      connect: vi.fn(async () => client),
+    };
+
+    const applied = await runMigrations(pool, [
+      { name: '001_already_applied.sql', sql: 'SELECT 1;' },
+      { name: '002_new_migration.sql', sql: 'CREATE TABLE example (id INT);' },
+    ]);
+
+    expect(applied).toEqual(['002_new_migration.sql']);
+    expect(executed).toContain('CREATE TABLE example (id INT);');
+    expect(executed).not.toContain('SELECT 1;');
+    expect(executed).toContain('BEGIN');
+    expect(executed).toContain('COMMIT');
+  });
+
+  it('rolls back and rethrows when a migration fails', async () => {
+    const executed: string[] = [];
+    const client: QueryExecutor & { release: () => void } = {
+      query: vi.fn(async <T>(sql: string) => {
+        executed.push(sql.trim());
+        if (sql.includes('SELECT name FROM schema_migrations')) {
+          return { rows: [], rowCount: 0 } as QueryResult<T>;
+        }
+        if (sql.includes('BROKEN SQL')) {
+          throw new Error('syntax error');
+        }
+        return { rows: [], rowCount: 0 } as QueryResult<T>;
+      }),
+      release: vi.fn(),
+    };
+    const pool: TransactionalPool = {
+      query: client.query,
+      connect: vi.fn(async () => client),
+    };
+
+    await expect(runMigrations(pool, [{ name: '002_bad.sql', sql: 'BROKEN SQL' }])).rejects.toThrow(
+      'syntax error',
+    );
+    expect(executed).toContain('ROLLBACK');
+    expect(client.release).toHaveBeenCalled();
+  });
+});

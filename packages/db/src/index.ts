@@ -1,0 +1,29 @@
+export {
+  createPool,
+  type QueryExecutor,
+  type QueryResult,
+  type TransactionalClient,
+  type TransactionalPool,
+} from './client.js';
+export { loadMigrations, runMigrations, type MigrationFile } from './migrate.js';
+export {
+  markMissingDocumentsRemoved,
+  savePageLinks,
+  saveRawPage,
+  upsertVersionedDocument,
+  type SaveRawPageInput,
+  type UpsertDocumentInput,
+  type UpsertDocumentResult,
+} from './repositories/document-repository.js';
+export {
+  createCrawl,
+  incrementCrawlCounters,
+  markDlqJobRetried,
+  updateCrawlStatus,
+  upsertDlqJob,
+  type CrawlRecord,
+  type CreateCrawlInput,
+  type DlqJobRecord,
+  type UpsertDlqJobInput,
+} from './repositories/crawl-dlq-repository.js';
+export { findUserByEmail, upsertUser, type UserRecord } from './repositories/user-repository.js';
