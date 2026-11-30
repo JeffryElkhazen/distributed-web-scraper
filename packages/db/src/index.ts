@@ -20,12 +20,14 @@ export {
 export {
   createCrawl,
   incrementCrawlCounters,
+  markDlqJobResolved,
   markDlqJobRetried,
   updateCrawlStatus,
   upsertDlqJob,
   type CrawlRecord,
   type CreateCrawlInput,
   type DlqJobRecord,
+  type DlqJobStatus,
   type UpsertDlqJobInput,
 } from './repositories/crawl-dlq-repository.js';
 export { findUserByEmail, upsertUser, type UserRecord } from './repositories/user-repository.js';

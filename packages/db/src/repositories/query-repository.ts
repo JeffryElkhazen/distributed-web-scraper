@@ -241,7 +241,7 @@ export async function getCrawlById(
 
 export async function listDlqJobs(
   db: QueryExecutor,
-  status?: 'failed' | 'retried',
+  status?: 'failed' | 'retried' | 'resolved',
 ): Promise<readonly DlqJobRecord[]> {
   const result = status
     ? await db.query<DlqJobRecord>(

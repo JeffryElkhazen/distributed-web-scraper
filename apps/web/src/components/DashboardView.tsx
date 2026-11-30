@@ -266,19 +266,31 @@ export function DashboardView({ client, user }: DashboardViewProps) {
                     <td>{job.last_error}</td>
                     <td>
                       <span
-                        className={`badge ${job.status === 'failed' ? 'badge-err' : 'badge-ok'}`}
+                        className={`badge ${
+                          job.status === 'resolved'
+                            ? 'badge-ok'
+                            : job.status === 'retried'
+                              ? 'badge-warn'
+                              : 'badge-err'
+                        }`}
                       >
-                        {job.status}
+                        {job.status === 'retried' ? 'retrying' : job.status}
                       </span>
                     </td>
                     <td>
-                      <button
-                        className="btn"
-                        type="button"
-                        onClick={() => void handleRetryDlq(job.id)}
-                      >
-                        Retry
-                      </button>
+                      {job.status === 'resolved' ? (
+                        <span style={{ fontSize: '0.85rem', color: '#15803d', fontWeight: 600 }}>
+                          Succeeded
+                        </span>
+                      ) : (
+                        <button
+                          className="btn"
+                          type="button"
+                          onClick={() => void handleRetryDlq(job.id)}
+                        >
+                          {job.status === 'retried' ? 'Retry Again' : 'Retry'}
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}

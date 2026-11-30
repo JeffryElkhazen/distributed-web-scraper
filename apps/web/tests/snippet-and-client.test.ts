@@ -57,4 +57,57 @@ describe('ApiClient', () => {
 
     await expect(client.getDlq()).rejects.toThrow('Forbidden: admin role required');
   });
+
+  it('invokes globalThis.fetch with globalThis as receiver to avoid browser Illegal invocation', async () => {
+    const originalFetch = globalThis.fetch;
+    const strictWindowFetch = vi.fn(function (
+      this: unknown,
+      _input: RequestInfo | URL,
+      _init?: RequestInit,
+    ) {
+      if (this !== globalThis) {
+        throw new TypeError("Failed to execute 'fetch' on 'Window': Illegal invocation");
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ items: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    });
+
+    globalThis.fetch = strictWindowFetch as typeof fetch;
+    try {
+      const defaultClient = new ApiClient('/api', null);
+      await expect(defaultClient.listCrawls()).resolves.toEqual({ items: [] });
+
+      const explicitClient = new ApiClient('/api', null, globalThis.fetch);
+      await expect(explicitClient.listCrawls()).resolves.toEqual({ items: [] });
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+
+  it('passes page, pageSize, and site query params for listDocuments and search', async () => {
+    const mockFetch = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({ total: 120, page: 2, pageSize: 50, items: [], results: [] }),
+        {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      );
+    });
+
+    const client = new ApiClient('/api', 'tok', mockFetch as typeof fetch);
+    await client.listDocuments('standardebooks', 2, 50);
+    await client.search('pride', 'librivox', 3, 25);
+
+    expect(mockFetch.mock.calls[0]?.[0]).toBe(
+      '/api/documents?site=standardebooks&page=2&pageSize=50',
+    );
+    expect(mockFetch.mock.calls[1]?.[0]).toBe(
+      '/api/search?q=pride&site=librivox&page=3&pageSize=25',
+    );
+  });
 });

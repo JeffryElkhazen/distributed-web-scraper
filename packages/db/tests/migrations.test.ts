@@ -24,6 +24,10 @@ describe('loadMigrations', () => {
     }
     expect(sql).toContain('tsvector');
     expect(sql).toContain('USING GIN (search_vector)');
+
+    const resolvedMigration = migrations.find((m) => m.name === '002_dlq_resolved_status.sql');
+    expect(resolvedMigration?.sql).toContain("'resolved'");
+    expect(resolvedMigration?.sql).toContain('resolved_at');
   });
 });
 

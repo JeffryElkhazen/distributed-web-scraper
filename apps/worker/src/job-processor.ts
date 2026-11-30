@@ -69,6 +69,7 @@ export interface WorkerDbOps {
     readonly attempts: number;
     readonly lastError: string;
   }): Promise<unknown>;
+  markDlqJobResolved?: (crawlId: string, url: string) => Promise<unknown>;
 }
 
 export interface WorkerJobDeps {
@@ -163,6 +164,7 @@ export async function processCrawlJob(
   if (fetched.notModified || fetched.statusCode === 304) {
     await deps.dbOps.touchDocumentUnchanged(job.url, job.crawlId);
     await deps.dbOps.incrementCrawlCounters(job.crawlId, { fetched: 1, unchanged: 1 });
+    await deps.dbOps.markDlqJobResolved?.(job.crawlId, job.url);
     await finalizeIfLastJob(job, deps);
     return Object.freeze({ status: 'not_modified', action: 'unchanged' });
   }
@@ -225,6 +227,7 @@ export async function processCrawlJob(
     unchanged: upsert.action === 'unchanged' ? 1 : 0,
     updated: upsert.action === 'created' || upsert.action === 'updated' ? 1 : 0,
   });
+  await deps.dbOps.markDlqJobResolved?.(job.crawlId, job.url);
 
   // 8. Discover & enqueue child URLs BEFORE decrementing parent in-flight counter
   let childrenEnqueued = 0;

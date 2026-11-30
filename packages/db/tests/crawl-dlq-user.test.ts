@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   createCrawl,
   incrementCrawlCounters,
+  markDlqJobResolved,
   markDlqJobRetried,
   updateCrawlStatus,
   upsertDlqJob,
@@ -150,6 +151,19 @@ describe('crawl and DLQ repositories', () => {
 
     const retried = await markDlqJobRetried(db, 'dlq-1');
     expect(retried?.status).toBe('retried');
+
+    const { db: resolveDb, calls: resolveCalls } = createFakeExecutor(() => ({
+      rows: [],
+      rowCount: 1,
+    }));
+    const resolvedCount = await markDlqJobResolved(
+      resolveDb,
+      'crawl-1',
+      'http://test-server:4000/fail/always',
+    );
+    expect(resolvedCount).toBe(1);
+    expect(resolveCalls[0]?.sql).toContain("SET status = 'resolved'");
+    expect(resolveCalls[0]?.params).toEqual(['crawl-1', 'http://test-server:4000/fail/always']);
   });
 });
 

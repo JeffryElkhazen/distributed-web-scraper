@@ -75,6 +75,7 @@ function createMockDeps(overrides: Partial<WorkerJobDeps> = {}): WorkerJobDeps {
       markMissingDocumentsRemoved: vi.fn(async () => 0),
       updateCrawlStatus: vi.fn(async () => undefined),
       upsertDlqJob: vi.fn(async () => undefined),
+      markDlqJobResolved: vi.fn(async () => 0),
     },
     log: {
       info: vi.fn(),
@@ -207,6 +208,7 @@ describe('processCrawlJob', () => {
       'crawl-1',
     );
     expect(deps.dbOps.updateCrawlStatus).toHaveBeenCalledWith('crawl-1', 'completed');
+    expect(deps.dbOps.markDlqJobResolved).toHaveBeenCalledWith('crawl-1', baseJob.url);
   });
 });
 

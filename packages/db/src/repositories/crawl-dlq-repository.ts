@@ -35,6 +35,8 @@ export interface UpsertDlqJobInput {
   readonly lastError: string;
 }
 
+export type DlqJobStatus = 'failed' | 'retried' | 'resolved';
+
 export interface DlqJobRecord {
   readonly id: string;
   readonly crawl_id: string | null;
@@ -43,9 +45,10 @@ export interface DlqJobRecord {
   readonly depth: number;
   readonly attempts: number;
   readonly last_error: string;
-  readonly status: 'failed' | 'retried';
+  readonly status: DlqJobStatus;
   readonly failed_at: string;
   readonly retried_at: string | null;
+  readonly resolved_at?: string | null;
 }
 
 export async function createCrawl(
@@ -113,13 +116,14 @@ export async function upsertDlqJob(
   input: UpsertDlqJobInput,
 ): Promise<DlqJobRecord> {
   const result = await db.query<DlqJobRecord>(
-    `INSERT INTO dlq_jobs (crawl_id, site, url, depth, attempts, last_error, status, failed_at)
-     VALUES ($1, $2, $3, $4, $5, $6, 'failed', NOW())
+    `INSERT INTO dlq_jobs (crawl_id, site, url, depth, attempts, last_error, status, failed_at, resolved_at)
+     VALUES ($1, $2, $3, $4, $5, $6, 'failed', NOW(), NULL)
      ON CONFLICT (crawl_id, url) DO UPDATE
        SET attempts = EXCLUDED.attempts,
            last_error = EXCLUDED.last_error,
            status = 'failed',
-           failed_at = NOW()
+           failed_at = NOW(),
+           resolved_at = NULL
      RETURNING *`,
     [input.crawlId ?? null, input.site, input.url, input.depth, input.attempts, input.lastError],
   );
@@ -136,11 +140,25 @@ export async function markDlqJobRetried(
 ): Promise<DlqJobRecord | null> {
   const result = await db.query<DlqJobRecord>(
     `UPDATE dlq_jobs
-     SET status = 'retried', retried_at = NOW()
+     SET status = 'retried', retried_at = NOW(), resolved_at = NULL
      WHERE id = $1
      RETURNING *`,
     [dlqId],
   );
   const row = result.rows[0];
   return row ? Object.freeze({ ...row }) : null;
+}
+
+export async function markDlqJobResolved(
+  db: QueryExecutor,
+  crawlId: string,
+  url: string,
+): Promise<number> {
+  const result = await db.query(
+    `UPDATE dlq_jobs
+     SET status = 'resolved', resolved_at = NOW()
+     WHERE crawl_id = $1 AND url = $2 AND status <> 'resolved'`,
+    [crawlId, url],
+  );
+  return result.rowCount ?? 0;
 }

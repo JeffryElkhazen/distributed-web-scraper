@@ -63,7 +63,7 @@ export interface ApiDeps {
     }): Promise<readonly SearchResultRow[]>;
   };
   readonly dlq: {
-    listDlqJobs(status?: 'failed' | 'retried'): Promise<readonly DlqJobRecord[]>;
+    listDlqJobs(status?: 'failed' | 'retried' | 'resolved'): Promise<readonly DlqJobRecord[]>;
     getDlqJobById(id: string): Promise<DlqJobRecord | null>;
     markDlqJobRetried(id: string): Promise<DlqJobRecord | null>;
   };

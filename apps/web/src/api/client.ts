@@ -45,9 +45,10 @@ export interface DlqItem {
   readonly depth: number;
   readonly attempts: number;
   readonly last_error: string;
-  readonly status: 'failed' | 'retried';
+  readonly status: 'failed' | 'retried' | 'resolved';
   readonly failed_at: string;
   readonly retried_at: string | null;
+  readonly resolved_at?: string | null;
 }
 
 export type ContentBlock =
@@ -111,10 +112,14 @@ export class ApiClient {
   private readonly token: string | null;
   private readonly fetchImpl: typeof fetch;
 
-  constructor(baseUrl = '/api', token: string | null = null, fetchImpl: typeof fetch = fetch) {
+  constructor(
+    baseUrl = '/api',
+    token: string | null = null,
+    fetchImpl: typeof fetch = (input, init) => globalThis.fetch(input, init),
+  ) {
     this.baseUrl = baseUrl.replace(/\/$/, '');
     this.token = token;
-    this.fetchImpl = fetchImpl;
+    this.fetchImpl = fetchImpl === globalThis.fetch ? fetchImpl.bind(globalThis) : fetchImpl;
   }
 
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -123,7 +128,8 @@ export class ApiClient {
       ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
     };
 
-    const response = await this.fetchImpl(`${this.baseUrl}${path}`, {
+    const fetchFn = this.fetchImpl;
+    const response = await fetchFn(`${this.baseUrl}${path}`, {
       ...init,
       headers,
     });
@@ -180,9 +186,18 @@ export class ApiClient {
     return this.request(`/dlq/${encodeURIComponent(id)}/retry`, { method: 'POST' });
   }
 
-  listDocuments(site?: string): Promise<{ total: number; items: readonly DocumentItem[] }> {
-    const qs = site ? `?site=${encodeURIComponent(site)}&pageSize=30` : '?pageSize=30';
-    return this.request(`/documents${qs}`);
+  listDocuments(
+    site?: string,
+    page = 1,
+    pageSize = 30,
+  ): Promise<{ total: number; page: number; pageSize: number; items: readonly DocumentItem[] }> {
+    const params = new URLSearchParams();
+    if (site) {
+      params.set('site', site);
+    }
+    params.set('page', String(page));
+    params.set('pageSize', String(pageSize));
+    return this.request(`/documents?${params.toString()}`);
   }
 
   getDocument(id: string): Promise<DocumentItem> {
@@ -197,11 +212,18 @@ export class ApiClient {
     return this.request(`/pages/${encodeURIComponent(rawPageId)}/raw`);
   }
 
-  search(query: string, site?: string): Promise<{ results: readonly SearchHit[] }> {
+  search(
+    query: string,
+    site?: string,
+    page = 1,
+    pageSize = 30,
+  ): Promise<{ results: readonly SearchHit[] }> {
     const params = new URLSearchParams({ q: query });
     if (site) {
       params.set('site', site);
     }
+    params.set('page', String(page));
+    params.set('pageSize', String(pageSize));
     return this.request(`/search?${params.toString()}`);
   }
 }
