@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 FROM node:22-slim AS builder
 WORKDIR /app
 
@@ -8,7 +9,8 @@ COPY packages/scraper/package.json packages/scraper/tsconfig.json ./packages/scr
 COPY packages/queue/package.json packages/queue/tsconfig.json ./packages/queue/
 COPY apps/worker/package.json apps/worker/tsconfig.json ./apps/worker/
 
-RUN npm ci --workspace=@scraper/shared --workspace=@scraper/db --workspace=@scraper/scraper --workspace=@scraper/queue --workspace=@scraper/worker --include-workspace-root
+RUN --mount=type=cache,target=/root/.npm \
+  npm ci --no-audit --no-fund --workspace=@scraper/shared --workspace=@scraper/db --workspace=@scraper/scraper --workspace=@scraper/queue --workspace=@scraper/worker --include-workspace-root
 
 COPY packages/shared/src ./packages/shared/src
 COPY packages/db/src ./packages/db/src
@@ -34,7 +36,8 @@ COPY packages/scraper/package.json ./packages/scraper/
 COPY packages/queue/package.json ./packages/queue/
 COPY apps/worker/package.json ./apps/worker/
 
-RUN npm ci --omit=dev --workspace=@scraper/shared --workspace=@scraper/db --workspace=@scraper/scraper --workspace=@scraper/queue --workspace=@scraper/worker
+RUN --mount=type=cache,target=/root/.npm \
+  npm ci --omit=dev --no-audit --no-fund --workspace=@scraper/shared --workspace=@scraper/db --workspace=@scraper/scraper --workspace=@scraper/queue --workspace=@scraper/worker
 
 COPY --from=builder /app/packages/shared/dist ./packages/shared/dist
 COPY --from=builder /app/packages/db/dist ./packages/db/dist

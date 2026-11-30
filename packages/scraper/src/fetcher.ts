@@ -116,7 +116,11 @@ export class PlaywrightFetcher implements PageFetcher {
       });
 
       if (request.waitForSelector) {
-        await page.waitForSelector(request.waitForSelector, { timeout: this.timeoutMs });
+        await page
+          .waitForSelector(request.waitForSelector, { timeout: this.timeoutMs })
+          .catch(() => {
+            // Proceed with currently rendered DOM if a non-matching subpage lacks the hint selector.
+          });
       } else {
         await page.waitForLoadState('networkidle', { timeout: this.timeoutMs }).catch(() => {
           // Proceed with currently rendered DOM if long-polling keeps network busy.

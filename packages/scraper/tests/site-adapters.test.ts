@@ -83,6 +83,8 @@ describe('Site adapters registry', () => {
         'https://librivox.org/pride-and-prejudice-by-jane-austen/download.mp3',
       ),
     ).toBe(false);
+    expect(site.shouldFollowLink?.('https://librivox.org/pages/donate-to-librivox')).toBe(false);
+    expect(site.shouldFollowLink?.('https://librivox.org/reader/5578')).toBe(false);
   });
 
   it('extracts Standard Ebooks fields (author, subjects) and filters download links', async () => {

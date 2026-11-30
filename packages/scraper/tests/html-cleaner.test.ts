@@ -110,4 +110,29 @@ describe('cleanHtmlDocument (saved HTML fixtures)', () => {
       linkText: 'More by Jane Austen',
     });
   });
+
+  it('uses body instead of only the first article on multi-article catalog listing pages', () => {
+    const html = `<!doctype html>
+      <html>
+        <head><title>All products</title></head>
+        <body>
+          <section>
+            <article class="product_pod"><h3><a href="book-1/index.html">Book One</a></h3></article>
+            <article class="product_pod"><h3><a href="book-2/index.html">Book Two</a></h3></article>
+            <ul class="pager"><li class="next"><a href="page-2.html">next</a></li></ul>
+          </section>
+        </body>
+      </html>`;
+
+    const cleaned = cleanHtmlDocument({
+      html,
+      url: 'https://books.toscrape.com/catalogue/page-1.html',
+      site: 'books-toscrape',
+    });
+
+    const targets = cleaned.links.map((l) => l.targetUrl);
+    expect(targets).toContain('https://books.toscrape.com/catalogue/book-1/index.html');
+    expect(targets).toContain('https://books.toscrape.com/catalogue/book-2/index.html');
+    expect(targets).toContain('https://books.toscrape.com/catalogue/page-2.html');
+  });
 });

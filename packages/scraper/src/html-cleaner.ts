@@ -102,7 +102,7 @@ export function cleanHtmlDocument(input: CleanHtmlInput): CleanedPageDraft {
 
   const $root = $('main').first().length
     ? $('main').first()
-    : $('article').first().length
+    : $('article').length === 1
       ? $('article').first()
       : $('body');
 

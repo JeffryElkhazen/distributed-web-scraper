@@ -11,7 +11,7 @@ export const librivoxConfig: SiteConfig = Object.freeze({
   rateLimitRps: 1,
   defaultMaxDepth: 3,
   defaultMaxPages: 150,
-  waitForSelector: '.catalog-result, .chapter-download, main',
+  waitForSelector: '.catalog-result, .chapter-download, .main-content, main',
   shouldFollowLink: (url: string): boolean => {
     try {
       const { pathname } = new URL(url);
@@ -21,7 +21,10 @@ export const librivoxConfig: SiteConfig = Object.freeze({
       if (
         pathname.startsWith('/uploads/') ||
         pathname.startsWith('/auth/') ||
-        pathname.startsWith('/rss/')
+        pathname.startsWith('/rss/') ||
+        pathname.startsWith('/pages/') ||
+        pathname.startsWith('/reader/') ||
+        pathname.startsWith('/forum/')
       ) {
         return false;
       }
