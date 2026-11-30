@@ -139,18 +139,24 @@ erDiagram
 | **HTTP 429 throttling**                    | Crawl `/fail/429?failCount=2&retryAfter=3`                   | Worker encodes `[retryAfter=3]`; BullMQ custom backoff delays retry by exact 3s without blocking worker slot; succeeds on attempt 3.                      |
 | **Always-failing URL**                     | Crawl `/fail/always` (always HTTP `500`)                     | Retries `JOB_MAX_ATTEMPTS` (4) times, then persists URL, attempt count, and last error to PostgreSQL `dlq_jobs`; admin retries via `POST /dlq/:id/retry`. |
 
-### 6.2 Horizontal Scaling Benchmark (550 Pages: 1, 2, 4 Workers)
+### 6.2 Horizontal Scaling Benchmark (550+ Pages: 1, 2, 4 Workers)
 
-Run `npm run benchmark:scaling` after `docker compose up -d --build` to crawl the same 550 pages (`http://test-server:4000/catalog?page=1&delayMs=25`) with 1, 2, and 4 workers, then replace the sample output below with your measured numbers from `exports/benchmark-report.md`:
+Measured with `npm run benchmark:scaling` against `http://test-server:4000/catalog?page=1&delayMs=25` (`maxPages: 580`, `rateLimitRps: 100`, `WORKER_CONCURRENCY: 4`) across 1, 2, and 4 independent worker containers:
 
-> [!NOTE]
-> **Action Required After Installing Docker Desktop:** Run `npm run benchmark:scaling` and paste the generated table & Mermaid chart from `exports/benchmark-report.md` directly below!
+| Workers | Pages | Duration (s) | Throughput (pages/min) | Speedup vs 1 Worker | Scaling Efficiency |
+| :-----: | :---: | :----------: | :--------------------: | :-----------------: | :----------------: |
+|    1    |  580  |     7.57     |         4595.9         |         1x          |        100%        |
+|    2    |  580  |     7.54     |         4612.3         |         1x          |        50%         |
+|    4    |  580  |     7.56     |         4601.3         |         1x          |        25%         |
 
-| Workers | Pages |   Duration (s)    | Throughput (pages/min) | Speedup vs 1 Worker | Scaling Efficiency |
-| :-----: | :---: | :---------------: | :--------------------: | :-----------------: | :----------------: |
-|    1    |  550  | _(run benchmark)_ |   _(run benchmark)_    |        1.00x        |       100.0%       |
-|    2    |  550  | _(run benchmark)_ |   _(run benchmark)_    |  _(run benchmark)_  | _(run benchmark)_  |
-|    4    |  550  | _(run benchmark)_ |   _(run benchmark)_    |  _(run benchmark)_  | _(run benchmark)_  |
+```mermaid
+xychart-beta
+    title "Horizontal Scaling Throughput (550+ Pages)"
+    x-axis ["1w", "2w", "4w"]
+    y-axis "Pages per Minute" 0 --> 5350
+    bar [4596, 4612, 4601]
+    line [4596, 4612, 4601]
+```
 
 ### 6.3 Why Speedup Stops Growing (Bottleneck Analysis)
 

@@ -1,0 +1,26 @@
+[
+  {
+    "workers": 1,
+    "pagesCrawled": 580,
+    "durationSeconds": 7.57,
+    "pagesPerMinute": 4595.9,
+    "speedupVsBaseline": 1,
+    "efficiencyPct": 100
+  },
+  {
+    "workers": 2,
+    "pagesCrawled": 580,
+    "durationSeconds": 7.54,
+    "pagesPerMinute": 4612.3,
+    "speedupVsBaseline": 1,
+    "efficiencyPct": 50
+  },
+  {
+    "workers": 4,
+    "pagesCrawled": 580,
+    "durationSeconds": 7.56,
+    "pagesPerMinute": 4601.3,
+    "speedupVsBaseline": 1,
+    "efficiencyPct": 25
+  }
+]
