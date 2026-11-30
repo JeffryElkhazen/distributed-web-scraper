@@ -210,6 +210,24 @@ describe('processCrawlJob', () => {
     expect(deps.dbOps.updateCrawlStatus).toHaveBeenCalledWith('crawl-1', 'completed');
     expect(deps.dbOps.markDlqJobResolved).toHaveBeenCalledWith('crawl-1', baseJob.url);
   });
+
+  it('skips fetching, child enqueuing, and completion update when crawl is cancelled', async () => {
+    const deps = createMockDeps({
+      coordinator: {
+        markUrlSeen: vi.fn(async () => true),
+        reservePageBudget: vi.fn(async () => true),
+        adjustInFlight: vi.fn(async () => 0),
+        isCrawlCancelled: vi.fn(async () => true),
+      },
+    });
+
+    const outcome = await processCrawlJob(baseJob, deps);
+
+    expect(outcome.status).toBe('cancelled');
+    expect(deps.httpFetcher.fetchPage).not.toHaveBeenCalled();
+    expect(deps.enqueueChildJob).not.toHaveBeenCalled();
+    expect(deps.dbOps.updateCrawlStatus).not.toHaveBeenCalled();
+  });
 });
 
 describe('handleExhaustedJob (DLQ)', () => {

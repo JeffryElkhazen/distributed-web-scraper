@@ -110,6 +110,14 @@ export class RedisCrawlCoordinator {
     return remaining;
   }
 
+  async markCrawlCancelled(crawlId: string): Promise<void> {
+    await this.redis.setex(`crawl:${crawlId}:cancelled`, CRAWL_KEY_TTL_SECONDS, '1');
+  }
+
+  async isCrawlCancelled(crawlId: string): Promise<boolean> {
+    return (await this.redis.get(`crawl:${crawlId}:cancelled`)) === '1';
+  }
+
   async recordWorkerHeartbeat(workerId: string, ttlSeconds = 15): Promise<void> {
     await this.redis.setex(`worker:heartbeat:${workerId}`, ttlSeconds, String(Date.now()));
   }

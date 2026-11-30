@@ -23,6 +23,7 @@ import {
   documentStatusSchema,
   httpUrlSchema,
   siteIdSchema,
+  type CrawlStatus,
   type SiteId,
   type UserRole,
 } from '@scraper/shared';
@@ -44,6 +45,7 @@ export interface ApiDeps {
     createCrawl(input: CreateCrawlInput): Promise<CrawlRecord>;
     listCrawls(limit?: number): Promise<readonly CrawlRecord[]>;
     getCrawlById(id: string): Promise<CrawlRecord | null>;
+    updateCrawlStatus(crawlId: string, status: CrawlStatus): Promise<void>;
   };
   readonly documents: {
     listDocuments(filters: {
@@ -75,6 +77,8 @@ export interface ApiDeps {
     markUrlSeen(crawlId: string, url: string): Promise<boolean>;
     reservePageBudget(crawlId: string, maxPages: number): Promise<boolean>;
     adjustInFlight(crawlId: string, delta: number): Promise<number>;
+    markCrawlCancelled(crawlId: string): Promise<void>;
+    purgeCrawlJobs(crawlId: string): Promise<number>;
     getQueueMetrics(): Promise<QueueMetrics>;
     countActiveWorkers(): Promise<number>;
     pingDb(): Promise<boolean>;
@@ -336,6 +340,40 @@ export async function buildApiApp(deps: ApiDeps): Promise<FastifyInstance> {
       const dlqJobs = await deps.dlq.listDlqJobs();
       const errors = dlqJobs.filter((j) => j.crawl_id === crawl.id);
       return { ...crawl, errors };
+    },
+  );
+
+  // Stop / cancel running or queued crawl (admin only)
+  app.post<{ Params: { id: string } }>(
+    '/crawls/:id/cancel',
+    {
+      preHandler: requireRole('admin'),
+      schema: {
+        summary: 'Stop a running or queued crawl and purge queued jobs',
+        tags: ['Crawls'],
+      },
+    },
+    async (request, reply) => {
+      const crawl = await deps.crawls.getCrawlById(request.params.id);
+      if (!crawl) {
+        return reply.code(404).send({ error: 'Crawl not found' });
+      }
+      if (
+        crawl.status === 'completed' ||
+        crawl.status === 'failed' ||
+        crawl.status === 'cancelled'
+      ) {
+        return { crawl, removedQueuedJobs: 0 };
+      }
+
+      await deps.queue.markCrawlCancelled(crawl.id);
+      const removedQueuedJobs = await deps.queue.purgeCrawlJobs(crawl.id);
+      await deps.crawls.updateCrawlStatus(crawl.id, 'cancelled');
+
+      return {
+        crawl: { ...crawl, status: 'cancelled' as const },
+        removedQueuedJobs,
+      };
     },
   );
 

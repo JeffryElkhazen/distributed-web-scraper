@@ -93,6 +93,26 @@ export async function enqueueCrawlJob(
   await queue.add('crawl-page', validated, jobOptions);
 }
 
+export async function purgeCrawlJobs(
+  queue: Pick<Queue<CrawlJobPayload>, 'getJobs'>,
+  crawlId: string,
+): Promise<number> {
+  const jobs = await queue.getJobs(['waiting', 'delayed', 'prioritized']);
+  let removed = 0;
+  for (const job of jobs) {
+    if (job.data.crawlId !== crawlId) {
+      continue;
+    }
+    try {
+      await job.remove();
+      removed += 1;
+    } catch {
+      // Ignore race if a worker already locked/claimed the job.
+    }
+  }
+  return removed;
+}
+
 export interface QueueMetrics {
   readonly waiting: number;
   readonly active: number;

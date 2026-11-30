@@ -25,7 +25,7 @@ export interface CrawlItem {
   readonly id: string;
   readonly site: string;
   readonly mode: 'full' | 'incremental';
-  readonly status: 'queued' | 'running' | 'completed' | 'failed';
+  readonly status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
   readonly seed_url: string;
   readonly max_depth: number;
   readonly max_pages: number;
@@ -176,6 +176,10 @@ export class ApiClient {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+  }
+
+  cancelCrawl(id: string): Promise<{ crawl: CrawlItem; removedQueuedJobs: number }> {
+    return this.request(`/crawls/${encodeURIComponent(id)}/cancel`, { method: 'POST' });
   }
 
   getDlq(): Promise<{ items: readonly DlqItem[] }> {

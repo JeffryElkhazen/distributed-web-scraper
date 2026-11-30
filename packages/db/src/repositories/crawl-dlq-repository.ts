@@ -80,7 +80,7 @@ export async function updateCrawlStatus(
   crawlId: string,
   status: CrawlStatus,
 ): Promise<void> {
-  const shouldFinish = status === 'completed' || status === 'failed';
+  const shouldFinish = status === 'completed' || status === 'failed' || status === 'cancelled';
   await db.query(
     `UPDATE crawls
      SET status = $2,

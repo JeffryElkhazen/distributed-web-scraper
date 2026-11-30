@@ -71,11 +71,13 @@ describe('crawl and DLQ repositories', () => {
     await incrementCrawlCounters(db, 'crawl-1', {});
     await updateCrawlStatus(db, 'crawl-1', 'completed');
     await updateCrawlStatus(db, 'crawl-1', 'running');
+    await updateCrawlStatus(db, 'crawl-1', 'cancelled');
 
     expect(calls[0]?.params).toEqual(['crawl-1', 1, 2, 1, 3]);
     expect(calls[1]?.params).toEqual(['crawl-1', 0, 0, 0, 0]);
     expect(calls[2]?.params).toEqual(['crawl-1', 'completed', true]);
     expect(calls[3]?.params).toEqual(['crawl-1', 'running', false]);
+    expect(calls[4]?.params).toEqual(['crawl-1', 'cancelled', true]);
   });
 
   it('throws when createCrawl or upsertDlqJob returns no row, and returns null on missing DLQ retry', async () => {

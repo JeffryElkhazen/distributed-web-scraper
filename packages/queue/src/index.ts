@@ -9,6 +9,7 @@ export {
   extractRetryAfterFromError,
   getQueueMetrics,
   parseRedisConnection,
+  purgeCrawlJobs,
   type CrawlJobPayload,
   type QueueMetrics,
 } from './crawl-queue.js';

@@ -89,6 +89,20 @@ export function DashboardView({ client, user }: DashboardViewProps) {
     }
   };
 
+  const handleCancelCrawl = async (crawlId: string) => {
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await client.cancelCrawl(crawlId);
+      setNotice(
+        `Stopped crawl ${crawlId.slice(0, 8)} (removed ${res.removedQueuedJobs} queued jobs)`,
+      );
+      await refresh();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to stop crawl');
+    }
+  };
+
   return (
     <div>
       {error && <div className="error-box">{error}</div>}
@@ -208,6 +222,7 @@ export function DashboardView({ client, user }: DashboardViewProps) {
                 <th>Unchanged</th>
                 <th>Failed</th>
                 <th>Started</th>
+                {isAdmin && <th>Action</th>}
               </tr>
             </thead>
             <tbody>
@@ -220,7 +235,7 @@ export function DashboardView({ client, user }: DashboardViewProps) {
                       className={`badge ${
                         c.status === 'completed'
                           ? 'badge-ok'
-                          : c.status === 'failed'
+                          : c.status === 'failed' || c.status === 'cancelled'
                             ? 'badge-err'
                             : 'badge-warn'
                       }`}
@@ -233,6 +248,21 @@ export function DashboardView({ client, user }: DashboardViewProps) {
                   <td>{c.pages_unchanged}</td>
                   <td>{c.pages_failed}</td>
                   <td>{new Date(c.started_at).toLocaleTimeString()}</td>
+                  {isAdmin && (
+                    <td>
+                      {c.status === 'running' || c.status === 'queued' ? (
+                        <button
+                          className="btn btn-secondary"
+                          type="button"
+                          onClick={() => void handleCancelCrawl(c.id)}
+                        >
+                          Stop
+                        </button>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

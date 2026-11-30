@@ -81,6 +81,7 @@ export interface WorkerJobDeps {
     markUrlSeen(crawlId: string, url: string): Promise<boolean>;
     reservePageBudget(crawlId: string, maxPages: number): Promise<boolean>;
     adjustInFlight(crawlId: string, delta: number): Promise<number>;
+    isCrawlCancelled?(crawlId: string): Promise<boolean>;
   };
   readonly enqueueChildJob: (payload: CrawlJobPayload) => Promise<void>;
   readonly dbOps: WorkerDbOps;
@@ -93,14 +94,15 @@ export interface WorkerJobDeps {
 }
 
 export interface JobOutcome {
-  readonly status: 'stored' | 'not_modified' | 'skipped_robots' | 'rejected_schema';
+  readonly status: 'stored' | 'not_modified' | 'skipped_robots' | 'rejected_schema' | 'cancelled';
   readonly action?: 'created' | 'updated' | 'unchanged';
   readonly childrenEnqueued?: number;
 }
 
 async function finalizeIfLastJob(job: CrawlJobPayload, deps: WorkerJobDeps): Promise<void> {
   const remaining = await deps.coordinator.adjustInFlight(job.crawlId, -1);
-  if (remaining <= 0) {
+  const cancelled = (await deps.coordinator.isCrawlCancelled?.(job.crawlId)) ?? false;
+  if (remaining <= 0 && !cancelled) {
     const removedCount = await deps.dbOps.markMissingDocumentsRemoved(job.site, job.crawlId);
     await deps.dbOps.updateCrawlStatus(job.crawlId, 'completed');
     deps.log.info(
@@ -113,6 +115,12 @@ export async function processCrawlJob(
   job: CrawlJobPayload,
   deps: WorkerJobDeps,
 ): Promise<JobOutcome> {
+  if ((await deps.coordinator.isCrawlCancelled?.(job.crawlId)) === true) {
+    await deps.coordinator.adjustInFlight(job.crawlId, -1);
+    deps.log.info(`[crawl:${job.crawlId}] skipped cancelled job for ${job.url}`);
+    return Object.freeze({ status: 'cancelled' });
+  }
+
   // 1. Politeness: verify robots.txt before touching the domain
   const robots = await deps.robotsService.checkUrl(job.url);
   if (!robots.allowed) {
@@ -231,7 +239,8 @@ export async function processCrawlJob(
 
   // 8. Discover & enqueue child URLs BEFORE decrementing parent in-flight counter
   let childrenEnqueued = 0;
-  if (job.depth < job.maxDepth) {
+  const cancelledBeforeFanOut = (await deps.coordinator.isCrawlCancelled?.(job.crawlId)) ?? false;
+  if (job.depth < job.maxDepth && !cancelledBeforeFanOut) {
     for (const link of validation.data.links) {
       const nextDepth = job.depth + 1;
       if (

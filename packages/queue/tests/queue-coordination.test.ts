@@ -5,6 +5,7 @@ import {
   crawlJobPayloadSchema,
   encodeRetryAfterError,
   extractRetryAfterFromError,
+  purgeCrawlJobs,
 } from '../src/crawl-queue.js';
 import {
   PAGE_BUDGET_LUA,
@@ -119,6 +120,32 @@ describe('Redis coordination primitives', () => {
     await coordinator.recordWorkerHeartbeat('worker-1', 15);
     await coordinator.recordWorkerHeartbeat('worker-2', 15);
     expect(await coordinator.countActiveWorkers()).toBe(2);
+
+    expect(await coordinator.isCrawlCancelled('crawl-1')).toBe(false);
+    await coordinator.markCrawlCancelled('crawl-1');
+    expect(await coordinator.isCrawlCancelled('crawl-1')).toBe(true);
+  });
+
+  it('purges waiting/delayed jobs belonging to a cancelled crawl and ignores others or remove races', async () => {
+    const removeC1A = vi.fn(async () => undefined);
+    const removeC1B = vi.fn(async () => {
+      throw new Error('Job locked by worker');
+    });
+    const removeC2 = vi.fn(async () => undefined);
+
+    const fakeQueue = {
+      getJobs: vi.fn(async () => [
+        { data: { crawlId: 'crawl-1' }, remove: removeC1A },
+        { data: { crawlId: 'crawl-1' }, remove: removeC1B },
+        { data: { crawlId: 'crawl-2' }, remove: removeC2 },
+      ]),
+    };
+
+    const removed = await purgeCrawlJobs(fakeQueue as never, 'crawl-1');
+    expect(removed).toBe(1);
+    expect(removeC1A).toHaveBeenCalledTimes(1);
+    expect(removeC1B).toHaveBeenCalledTimes(1);
+    expect(removeC2).not.toHaveBeenCalled();
   });
 
   it('caches robots.txt entries in Redis and runs the Lua token bucket', async () => {

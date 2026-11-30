@@ -28,6 +28,9 @@ describe('loadMigrations', () => {
     const resolvedMigration = migrations.find((m) => m.name === '002_dlq_resolved_status.sql');
     expect(resolvedMigration?.sql).toContain("'resolved'");
     expect(resolvedMigration?.sql).toContain('resolved_at');
+
+    const cancelledMigration = migrations.find((m) => m.name === '003_crawl_cancelled_status.sql');
+    expect(cancelledMigration?.sql).toContain("'cancelled'");
   });
 });
 

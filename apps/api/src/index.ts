@@ -14,12 +14,14 @@ import {
   markDlqJobRetried,
   runMigrations,
   searchDocuments,
+  updateCrawlStatus,
   upsertUser,
 } from '@scraper/db';
 import {
   createCrawlQueue,
   enqueueCrawlJob,
   getQueueMetrics,
+  purgeCrawlJobs,
   RedisCrawlCoordinator,
 } from '@scraper/queue';
 import { parseEnv } from '@scraper/shared';
@@ -55,6 +57,7 @@ async function main(): Promise<void> {
       createCrawl: (input) => createCrawl(pool, input),
       listCrawls: (limit) => listCrawls(pool, limit),
       getCrawlById: (id) => getCrawlById(pool, id),
+      updateCrawlStatus: (crawlId, status) => updateCrawlStatus(pool, crawlId, status),
     },
     documents: {
       listDocuments: (filters) => listDocuments(pool, filters),
@@ -73,6 +76,8 @@ async function main(): Promise<void> {
       markUrlSeen: (crawlId, url) => coordinator.markUrlSeen(crawlId, url),
       reservePageBudget: (crawlId, maxPages) => coordinator.reservePageBudget(crawlId, maxPages),
       adjustInFlight: (crawlId, delta) => coordinator.adjustInFlight(crawlId, delta),
+      markCrawlCancelled: (crawlId) => coordinator.markCrawlCancelled(crawlId),
+      purgeCrawlJobs: (crawlId) => purgeCrawlJobs(queue, crawlId),
       getQueueMetrics: () => getQueueMetrics(queue),
       countActiveWorkers: () => coordinator.countActiveWorkers(),
       pingDb: async () => {

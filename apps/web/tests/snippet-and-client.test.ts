@@ -102,6 +102,7 @@ describe('ApiClient', () => {
     const client = new ApiClient('/api', 'tok', mockFetch as typeof fetch);
     await client.listDocuments('standardebooks', 2, 50);
     await client.search('pride', 'librivox', 3, 25);
+    await client.cancelCrawl('crawl-1');
 
     expect(mockFetch.mock.calls[0]?.[0]).toBe(
       '/api/documents?site=standardebooks&page=2&pageSize=50',
@@ -109,5 +110,6 @@ describe('ApiClient', () => {
     expect(mockFetch.mock.calls[1]?.[0]).toBe(
       '/api/search?q=pride&site=librivox&page=3&pageSize=25',
     );
+    expect(mockFetch.mock.calls[2]?.[0]).toBe('/api/crawls/crawl-1/cancel');
   });
 });

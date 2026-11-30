@@ -12,6 +12,9 @@ describe('REST API (Auth, RBAC, Endpoints, FTS & OpenAPI)', () => {
   const markUrlSeen = vi.fn(async () => true);
   const reservePageBudget = vi.fn(async () => true);
   const adjustInFlight = vi.fn(async () => 1);
+  const markCrawlCancelled = vi.fn(async () => undefined);
+  const purgeCrawlJobs = vi.fn(async () => 4);
+  const updateCrawlStatus = vi.fn(async () => undefined);
   const markDlqJobRetried = vi.fn(async (id: string) => ({
     id,
     crawl_id: 'crawl-1',
@@ -107,6 +110,7 @@ describe('REST API (Auth, RBAC, Endpoints, FTS & OpenAPI)', () => {
               }
             : null,
         ),
+        updateCrawlStatus,
       },
       documents: {
         listDocuments: vi.fn(async () => ({
@@ -236,6 +240,8 @@ describe('REST API (Auth, RBAC, Endpoints, FTS & OpenAPI)', () => {
         markUrlSeen,
         reservePageBudget,
         adjustInFlight,
+        markCrawlCancelled,
+        purgeCrawlJobs,
         getQueueMetrics: vi.fn(async () => ({
           waiting: 5,
           active: 2,
@@ -352,6 +358,10 @@ describe('REST API (Auth, RBAC, Endpoints, FTS & OpenAPI)', () => {
       (await app.inject({ method: 'POST', url: '/dlq/dlq-1/retry', headers: authHeader }))
         .statusCode,
     ).toBe(403);
+    expect(
+      (await app.inject({ method: 'POST', url: '/crawls/crawl-1/cancel', headers: authHeader }))
+        .statusCode,
+    ).toBe(403);
   });
 
   it('allows admin to start crawls, inspect DLQ, retry failed jobs, and access viewer endpoints', async () => {
@@ -377,6 +387,25 @@ describe('REST API (Auth, RBAC, Endpoints, FTS & OpenAPI)', () => {
     expect(retry.statusCode).toBe(200);
     expect(markDlqJobRetried).toHaveBeenCalledWith('dlq-1');
     expect(enqueueCrawlJob).toHaveBeenCalledTimes(2);
+
+    const cancelRes = await app.inject({
+      method: 'POST',
+      url: '/crawls/crawl-1/cancel',
+      headers: authHeader,
+    });
+    expect(cancelRes.statusCode).toBe(200);
+    expect(cancelRes.json()).toMatchObject({
+      crawl: { id: 'crawl-1', status: 'cancelled' },
+      removedQueuedJobs: 4,
+    });
+    expect(markCrawlCancelled).toHaveBeenCalledWith('crawl-1');
+    expect(purgeCrawlJobs).toHaveBeenCalledWith('crawl-1');
+    expect(updateCrawlStatus).toHaveBeenCalledWith('crawl-1', 'cancelled');
+
+    expect(
+      (await app.inject({ method: 'POST', url: '/crawls/missing/cancel', headers: authHeader }))
+        .statusCode,
+    ).toBe(404);
 
     // Admin can also call viewer endpoints
     expect(
