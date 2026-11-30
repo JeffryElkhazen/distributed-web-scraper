@@ -176,7 +176,7 @@ Enabled via `docker compose --profile autoscale up --build`, the autoscaler poll
 ## 7. Compliance Summary
 
 Descriptive User-Agent sent on every request:
-`DistributedScraperBot/1.0 (+mailto:your-email@example.com)`
+`DistributedScraperBot/1.0 (+mailto:jeffry_elkhazen@hotmail.com)`
 
 | Site                 |    `robots.txt` Checked    | Disallowed Paths Honored                                                       | Terms / Restrictions                                         | Enforced Shared Rate Limit |
 | :------------------- | :------------------------: | :----------------------------------------------------------------------------- | :----------------------------------------------------------- | :------------------------: |

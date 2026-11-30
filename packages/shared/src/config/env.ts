@@ -27,7 +27,7 @@ export const envSchema = z
     CRAWLER_USER_AGENT: z
       .string()
       .min(5, 'CRAWLER_USER_AGENT must be descriptive')
-      .default('DistributedScraperBot/1.0 (+mailto:your-email@example.com)'),
+      .default('DistributedScraperBot/1.0 (+mailto:jeffry_elkhazen@hotmail.com)'),
     WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(64).default(4),
     JOB_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(20).default(4),
     REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(15000),
