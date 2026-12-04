@@ -113,4 +113,45 @@ describe('Site adapters registry', () => {
       ),
     ).toBe(false);
   });
+
+  it('extracts deduplicated ul.tags subjects while ignoring external links in section#details', () => {
+    const site = getSiteConfig('standardebooks');
+    const html = `
+      <!doctype html>
+      <html>
+        <head><title>Test Ebook</title></head>
+        <body>
+          <main>
+            <article>
+              <h1>Test Ebook</h1>
+              <p class="author">Mary Shelley</p>
+              <ul class="tags">
+                <li><a href="/subjects/fiction">Fiction</a></li>
+                <li><a href="/subjects/science-fiction">Science fiction</a></li>
+                <li><a href="/subjects/fiction">Fiction</a></li>
+              </ul>
+              <section id="details">
+                <ul>
+                  <li><a href="https://github.com/standardebooks/test">This ebook’s source code at GitHub</a></li>
+                  <li><a href="https://en.wikipedia.org/wiki/Test">This book at Wikipedia</a></li>
+                </ul>
+              </section>
+            </article>
+          </main>
+        </body>
+      </html>
+    `;
+
+    const cleaned = cleanHtmlDocument({
+      html,
+      url: 'https://standardebooks.org/ebooks/mary-shelley/frankenstein',
+      site: site.id,
+      extractSiteFields: site.extractSiteFields,
+    });
+
+    expect(cleaned.siteFields).toEqual({
+      author: 'Mary Shelley',
+      subjects: ['Fiction', 'Science fiction'],
+    });
+  });
 });

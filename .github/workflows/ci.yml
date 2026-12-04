@@ -49,4 +49,4 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Validate docker-compose.yml and build images
-        run: docker compose build
+        run: docker compose --profile autoscale build

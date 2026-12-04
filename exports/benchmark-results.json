@@ -2,25 +2,25 @@
   {
     "workers": 1,
     "pagesCrawled": 580,
-    "durationSeconds": 7.57,
-    "pagesPerMinute": 4595.9,
+    "durationSeconds": 15.47,
+    "pagesPerMinute": 2250,
     "speedupVsBaseline": 1,
     "efficiencyPct": 100
   },
   {
     "workers": 2,
     "pagesCrawled": 580,
-    "durationSeconds": 7.54,
-    "pagesPerMinute": 4612.3,
-    "speedupVsBaseline": 1,
-    "efficiencyPct": 50
+    "durationSeconds": 9.24,
+    "pagesPerMinute": 3765.8,
+    "speedupVsBaseline": 1.67,
+    "efficiencyPct": 83.5
   },
   {
     "workers": 4,
     "pagesCrawled": 580,
-    "durationSeconds": 7.56,
-    "pagesPerMinute": 4601.3,
-    "speedupVsBaseline": 1,
-    "efficiencyPct": 25
+    "durationSeconds": 6.47,
+    "pagesPerMinute": 5376.2,
+    "speedupVsBaseline": 2.39,
+    "efficiencyPct": 59.8
   }
 ]

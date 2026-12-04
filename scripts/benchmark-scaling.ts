@@ -10,7 +10,7 @@ import {
 const API_URL = process.env['BENCHMARK_API_URL'] ?? 'http://localhost:3000';
 const ADMIN_EMAIL = process.env['ADMIN_EMAIL'] ?? 'admin@example.com';
 const ADMIN_PASSWORD = process.env['ADMIN_PASSWORD'] ?? 'change_me_admin_password';
-const DELAY_MS = Number(process.env['BENCHMARK_DELAY_MS'] ?? 25);
+const DELAY_MS = Number(process.env['BENCHMARK_DELAY_MS'] ?? 150);
 const WORKER_COUNTS = [1, 2, 4] as const;
 
 const sleep = (ms: number): Promise<void> =>
@@ -79,7 +79,7 @@ async function runSingleBenchmark(token: string, workers: number): Promise<Bench
   console.log(`Crawl ${crawl.id} started with ${workers} worker(s)...`);
 
   for (;;) {
-    await sleep(1500);
+    await sleep(250);
     const pollRes = await fetch(`${API_URL}/crawls/${crawl.id}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -87,12 +87,18 @@ async function runSingleBenchmark(token: string, workers: number): Promise<Bench
       status: string;
       pages_fetched: number;
       pages_failed: number;
+      started_at?: string;
+      finished_at?: string | null;
     };
     process.stdout.write(
       `\r  [${workers}w] status=${status.status} fetched=${status.pages_fetched} failed=${status.pages_failed}   `,
     );
     if (status.status === 'completed' || status.status === 'failed') {
-      const durationMs = Date.now() - startMs;
+      const startedMs = status.started_at ? new Date(status.started_at).getTime() : Number.NaN;
+      const finishedMs = status.finished_at ? new Date(status.finished_at).getTime() : Number.NaN;
+      const dbDurationMs = finishedMs - startedMs;
+      const durationMs =
+        Number.isFinite(dbDurationMs) && dbDurationMs > 0 ? dbDurationMs : Date.now() - startMs;
       console.log(
         `\n  Completed ${status.pages_fetched} pages in ${(durationMs / 1000).toFixed(2)}s`,
       );

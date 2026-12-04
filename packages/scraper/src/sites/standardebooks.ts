@@ -38,15 +38,15 @@ export const standardEbooksConfig: SiteConfig = Object.freeze({
       fields['author'] = author;
     }
 
-    const subjects: string[] = [];
-    $('ul.tags li a, section#details ul li a').each((_, el) => {
+    const subjectSet = new Set<string>();
+    $('ul.tags li a').each((_, el) => {
       const text = $(el).text().replace(/\s+/g, ' ').trim();
       if (text) {
-        subjects.push(text);
+        subjectSet.add(text);
       }
     });
 
-    if (subjects.length === 0) {
+    if (subjectSet.size === 0) {
       $('h2').each((_, h2) => {
         if ($(h2).text().trim().toLowerCase() === 'subjects') {
           $(h2)
@@ -55,15 +55,15 @@ export const standardEbooksConfig: SiteConfig = Object.freeze({
             .each((__, li) => {
               const text = $(li).text().replace(/\s+/g, ' ').trim();
               if (text) {
-                subjects.push(text);
+                subjectSet.add(text);
               }
             });
         }
       });
     }
 
-    if (subjects.length > 0) {
-      fields['subjects'] = subjects;
+    if (subjectSet.size > 0) {
+      fields['subjects'] = Array.from(subjectSet);
     }
 
     const readingDetails = $('#reading-ease, .reading-ease').first().text().replace(/\s+/g, ' ');

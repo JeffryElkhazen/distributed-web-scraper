@@ -82,7 +82,7 @@ sequenceDiagram
     W1->>Q: Pop Job (URL X) & Acquire 30s Lock
     W1->>W1: Begin fetching /fail/slow
     Note over W1: Operator executes `docker kill worker-1` (SIGKILL)
-    W1--xQ: Lock renewals stop; heartbeat key expires (15s TTL)
+    W1--x Q: Lock renewals stop, heartbeat key expires (15s TTL)
     Q->>Q: Stalled-job scanner detects expired lock
     Q->>W2: Re-deliver Job (URL X) to Worker 2
     W2->>PG: BEGIN -> saveRawPage (ON CONFLICT) -> upsertVersionedDocument (FOR UPDATE) -> COMMIT
@@ -102,6 +102,77 @@ erDiagram
     documents ||--o{ document_versions : retains_history
     documents ||--o{ page_links : contains_links
     raw_pages ||--o{ document_versions : backs_snapshot
+
+    users {
+        uuid id PK
+        text email UK
+        text password_hash
+        text role
+    }
+    crawls {
+        uuid id PK
+        text site
+        text mode
+        text status
+        text seed_url
+        int pages_fetched
+        int pages_updated
+        int pages_failed
+        timestamptz started_at
+        timestamptz finished_at
+    }
+    raw_pages {
+        uuid id PK
+        uuid crawl_id FK
+        text url
+        int status_code
+        text raw_html
+        char content_hash
+        text etag
+        text last_modified
+        timestamptz fetched_at
+    }
+    documents {
+        uuid id PK
+        text site
+        text url UK
+        text status
+        int current_version
+        text title
+        jsonb content_blocks
+        jsonb site_fields
+        char content_hash
+        tsvector search_vector
+        uuid latest_raw_page_id FK
+        uuid last_seen_crawl_id FK
+    }
+    document_versions {
+        uuid id PK
+        uuid document_id FK
+        int version_number
+        uuid crawl_id FK
+        uuid raw_page_id FK
+        text title
+        jsonb content_blocks
+        char content_hash
+        timestamptz crawled_at
+    }
+    page_links {
+        uuid id PK
+        uuid source_document_id FK
+        text source_url
+        text target_url
+        text link_text
+    }
+    dlq_jobs {
+        uuid id PK
+        uuid crawl_id FK
+        text site
+        text url
+        int attempts
+        text last_error
+        text status
+    }
 ```
 
 ### Key Design Properties
@@ -141,21 +212,21 @@ erDiagram
 
 ### 6.2 Horizontal Scaling Benchmark (550+ Pages: 1, 2, 4 Workers)
 
-Measured with `npm run benchmark:scaling` against `http://test-server:4000/catalog?page=1&delayMs=25` (`maxPages: 580`, `rateLimitRps: 100`, `WORKER_CONCURRENCY: 4`) across 1, 2, and 4 independent worker containers:
+Measured with `npm run benchmark:scaling` against `http://test-server:4000/catalog?page=1&delayMs=150` (`maxPages: 580`, `rateLimitRps: 100`, `WORKER_CONCURRENCY: 4`) across 1, 2, and 4 independent worker containers:
 
 | Workers | Pages | Duration (s) | Throughput (pages/min) | Speedup vs 1 Worker | Scaling Efficiency |
 | :-----: | :---: | :----------: | :--------------------: | :-----------------: | :----------------: |
-|    1    |  580  |     7.57     |         4595.9         |         1x          |        100%        |
-|    2    |  580  |     7.54     |         4612.3         |         1x          |        50%         |
-|    4    |  580  |     7.56     |         4601.3         |         1x          |        25%         |
+|    1    |  580  |    15.47     |         2250.0         |         1x          |        100%        |
+|    2    |  580  |     9.24     |         3765.8         |        1.67x        |       83.5%        |
+|    4    |  580  |     6.47     |         5376.2         |        2.39x        |       59.8%        |
 
 ```mermaid
 xychart-beta
-    title "Horizontal Scaling Throughput (550+ Pages)"
+    title "Horizontal Scaling Throughput (550 Pages)"
     x-axis ["1w", "2w", "4w"]
-    y-axis "Pages per Minute" 0 --> 5350
-    bar [4596, 4612, 4601]
-    line [4596, 4612, 4601]
+    y-axis "Pages per Minute" 0 --> 6200
+    bar [2250, 3766, 5376]
+    line [2250, 3766, 5376]
 ```
 
 ### 6.3 Why Speedup Stops Growing (Bottleneck Analysis)
