@@ -10,7 +10,6 @@ import {
 const API_URL = process.env['BENCHMARK_API_URL'] ?? 'http://localhost:3000';
 const ADMIN_EMAIL = process.env['ADMIN_EMAIL'] ?? 'admin@example.com';
 const ADMIN_PASSWORD = process.env['ADMIN_PASSWORD'] ?? 'change_me_admin_password';
-const DELAY_MS = Number(process.env['BENCHMARK_DELAY_MS'] ?? 150);
 const WORKER_COUNTS = [1, 2, 4] as const;
 
 const sleep = (ms: number): Promise<void> =>
@@ -64,7 +63,6 @@ async function runSingleBenchmark(token: string, workers: number): Promise<Bench
     body: JSON.stringify({
       site: 'test-server',
       mode: 'full',
-      seedUrl: `http://test-server:4000/catalog?page=1&delayMs=${DELAY_MS}`,
       maxDepth: 35,
       maxPages: 580,
       rateLimitRps: 100,

@@ -21,7 +21,6 @@ import { getSiteConfig, listSiteConfigs, normalizeUrl } from '@scraper/scraper';
 import {
   crawlModeSchema,
   documentStatusSchema,
-  httpUrlSchema,
   siteIdSchema,
   type CrawlStatus,
   type SiteId,
@@ -94,7 +93,6 @@ const loginBodySchema = z.object({
 const startCrawlBodySchema = z.object({
   site: siteIdSchema,
   mode: crawlModeSchema.default('full'),
-  seedUrl: httpUrlSchema.optional(),
   maxDepth: z.coerce.number().int().min(0).max(50).optional(),
   maxPages: z.coerce.number().int().min(1).max(2000).optional(),
   rateLimitRps: z.coerce.number().positive().max(100).optional(),
@@ -269,8 +267,7 @@ export async function buildApiApp(deps: ApiDeps): Promise<FastifyInstance> {
       }
 
       const siteConfig = getSiteConfig(parsed.data.site);
-      const rawSeed = parsed.data.seedUrl ?? siteConfig.seedUrl;
-      const seedUrl = normalizeUrl(rawSeed);
+      const seedUrl = normalizeUrl(siteConfig.seedUrl);
       if (!seedUrl) {
         return reply.code(400).send({ error: 'Invalid seedUrl' });
       }

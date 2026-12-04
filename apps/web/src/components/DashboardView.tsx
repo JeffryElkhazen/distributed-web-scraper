@@ -25,7 +25,6 @@ export function DashboardView({ client, user }: DashboardViewProps) {
   const [mode, setMode] = useState<'full' | 'incremental'>('full');
   const [maxPages, setMaxPages] = useState(50);
   const [maxDepth, setMaxDepth] = useState(3);
-  const [seedUrl, setSeedUrl] = useState('');
   const [launching, setLaunching] = useState(false);
 
   const isAdmin = user.role === 'admin';
@@ -65,10 +64,8 @@ export function DashboardView({ client, user }: DashboardViewProps) {
         mode,
         maxPages,
         maxDepth,
-        ...(seedUrl.trim() ? { seedUrl: seedUrl.trim() } : {}),
       });
       setNotice(`Started ${created.mode} crawl for ${created.site} (${created.id.slice(0, 8)})`);
-      setSeedUrl('');
       await refresh();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to start crawl');
@@ -185,17 +182,6 @@ export function DashboardView({ client, user }: DashboardViewProps) {
                 value={maxDepth}
                 onChange={(e) => setMaxDepth(Number(e.target.value))}
                 style={{ width: 90 }}
-              />
-            </div>
-
-            <div className="field" style={{ flex: 1, minWidth: 220 }}>
-              <label htmlFor="seedUrl">Custom Seed URL (optional)</label>
-              <input
-                id="seedUrl"
-                type="url"
-                placeholder="Defaults to site seed URL"
-                value={seedUrl}
-                onChange={(e) => setSeedUrl(e.target.value)}
               />
             </div>
 

@@ -371,10 +371,24 @@ describe('REST API (Auth, RBAC, Endpoints, FTS & OpenAPI)', () => {
       method: 'POST',
       url: '/crawls',
       headers: authHeader,
-      payload: { site: 'books-toscrape', mode: 'incremental', maxPages: 50 },
+      payload: {
+        site: 'books-toscrape',
+        mode: 'incremental',
+        maxPages: 50,
+        seedUrl: 'https://evil.example.com/override',
+      },
     });
     expect(startCrawl.statusCode).toBe(201);
+    expect(startCrawl.json()).toMatchObject({
+      seed_url: 'https://books.toscrape.com/catalogue/page-1.html',
+    });
     expect(enqueueCrawlJob).toHaveBeenCalledTimes(1);
+    expect(enqueueCrawlJob).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: 'https://books.toscrape.com/catalogue/page-1.html',
+      }),
+      expect.any(Object),
+    );
 
     const dlqList = await app.inject({ method: 'GET', url: '/dlq', headers: authHeader });
     expect(dlqList.statusCode).toBe(200);

@@ -170,7 +170,6 @@ export class ApiClient {
     readonly mode: 'full' | 'incremental';
     readonly maxPages?: number;
     readonly maxDepth?: number;
-    readonly seedUrl?: string;
   }): Promise<CrawlItem> {
     return this.request('/crawls', {
       method: 'POST',
