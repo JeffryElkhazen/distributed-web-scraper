@@ -80,7 +80,7 @@ Every micro-task follows a strict **4-step gated loop**:
 - [x] **Task 2.3 — `pgvector` Schema Migration, Chunk Repository & Versioned Re-Indexing**
 - [x] **Task 2.4 — Queued Embedding & Indexing Worker Pipeline (BullMQ + Retries + DLQ)**
 - [x] **Task 2.5 — Hybrid Retrieval (FTS + `pgvector` RRF) & Bonus Re-Ranking (+4 pts)**
-- [ ] **Task 2.6 — Grounded Cited Answer Generator, Citation Verification & Multi-Source Refusals**
+- [x] **Task 2.6 — Grounded Cited Answer Generator, Citation Verification & Multi-Source Refusals**
 
 ### Part C, Track 1 — GraphRAG (30 pts + 4 Bonus)
 
