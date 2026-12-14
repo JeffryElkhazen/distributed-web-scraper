@@ -71,3 +71,10 @@ export {
   type PersistedUsageBucket,
   type PersistedUsageSummary,
 } from './repositories/model-cache-repository.js';
+export {
+  searchChunksByKeyword,
+  searchChunksByVector,
+  type ChunkCandidateRow,
+  type ChunkKeywordSearchInput,
+  type ChunkVectorSearchInput,
+} from './repositories/chunk-search-repository.js';
