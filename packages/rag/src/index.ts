@@ -11,3 +11,5 @@ export * from './qa/citation-verifier.js';
 export * from './qa/context-selector.js';
 export * from './qa/rag-answer-service.js';
 export * from './graph/ontology.js';
+export * from './graph/deterministic-extractor.js';
+export * from './graph/llm-extractor.js';

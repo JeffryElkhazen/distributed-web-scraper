@@ -194,4 +194,68 @@ describe('processRagIndexJob', () => {
       lastError: '[rag-index:v2:compact] ollama unavailable',
     });
   });
+
+  it('fans out one kg-extract job per active chunk when enqueueKgExtractJob is configured', async () => {
+    const { provider } = createSpyModelProvider();
+    const { deps } = createDeps(makeDoc(), provider);
+    const enqueueKgExtractJob = vi.fn(async () => undefined);
+    const getActiveChunksForDocument = vi.fn(async () => [
+      {
+        id: 'chunk-a',
+        document_id: 'doc-1',
+        document_version: 2,
+        site: 'librivox',
+        source_url: baseJob.sourceUrl,
+        title: 'Pride and Prejudice',
+        chunk_profile: 'compact' as const,
+        chunk_index: 0,
+        heading_path: ['Pride and Prejudice'],
+        block_types: ['metadata'],
+        content_text: 'author: Jane Austen',
+        token_count: 5,
+        content_hash: 'c'.repeat(64),
+        embedding_model: 'nomic-embed-text',
+        is_active: true,
+        created_at: '2026-12-14T12:00:00.000Z',
+      },
+      {
+        id: 'chunk-b',
+        document_id: 'doc-1',
+        document_version: 2,
+        site: 'librivox',
+        source_url: baseJob.sourceUrl,
+        title: 'Pride and Prejudice',
+        chunk_profile: 'compact' as const,
+        chunk_index: 1,
+        heading_path: ['Pride and Prejudice'],
+        block_types: ['paragraph'],
+        content_text: 'Body text',
+        token_count: 5,
+        content_hash: 'd'.repeat(64),
+        embedding_model: 'nomic-embed-text',
+        is_active: true,
+        created_at: '2026-12-14T12:00:00.000Z',
+      },
+    ]);
+
+    const outcome = await processRagIndexJob(baseJob, {
+      ...deps,
+      enqueueKgExtractJob,
+      dbOps: {
+        ...deps.dbOps,
+        getActiveChunksForDocument,
+      },
+    });
+
+    expect(outcome.status).toBe('indexed');
+    expect(enqueueKgExtractJob).toHaveBeenCalledTimes(2);
+    expect(enqueueKgExtractJob).toHaveBeenCalledWith({
+      documentId: 'doc-1',
+      documentVersion: 2,
+      chunkId: 'chunk-a',
+      site: 'librivox',
+      sourceUrl: baseJob.sourceUrl,
+      chunkProfile: 'compact',
+    });
+  });
 });

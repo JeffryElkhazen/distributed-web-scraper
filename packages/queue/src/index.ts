@@ -14,6 +14,14 @@ export {
   type QueueMetrics,
 } from './crawl-queue.js';
 export {
+  buildKgExtractJobId,
+  createKgExtractQueue,
+  enqueueKgExtractJob,
+  KG_EXTRACT_QUEUE_NAME,
+  kgExtractJobPayloadSchema,
+  type KgExtractJobPayload,
+} from './kg-extract-queue.js';
+export {
   buildRagIndexJobId,
   createRagIndexQueue,
   enqueueRagIndexJob,

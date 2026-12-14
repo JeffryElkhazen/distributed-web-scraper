@@ -55,5 +55,6 @@ COPY --from=builder /app/packages/db/migrations ./packages/db/migrations
 COPY --from=builder /app/packages/scraper/dist ./packages/scraper/dist
 COPY --from=builder /app/packages/queue/dist ./packages/queue/dist
 COPY --from=builder /app/apps/worker/dist ./apps/worker/dist
+COPY prompts ./prompts
 
 CMD ["node", "apps/worker/dist/index.js"]

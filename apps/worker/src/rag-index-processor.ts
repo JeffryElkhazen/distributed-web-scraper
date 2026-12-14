@@ -1,11 +1,12 @@
 import type {
   ChunkUpsertInput,
+  DocumentChunkRow,
   DocumentDetailRow,
   ReplaceDocumentChunksInput,
   ReplaceDocumentChunksResult,
 } from '@scraper/db';
 import type { ModelProvider } from '@scraper/llm';
-import type { RagIndexJobPayload } from '@scraper/queue';
+import type { KgExtractJobPayload, RagIndexJobPayload } from '@scraper/queue';
 import { chunkDocument } from '@scraper/rag';
 import type { SiteId } from '@scraper/shared';
 
@@ -19,6 +20,12 @@ export interface RagIndexDbOps {
   getDocumentById(documentId: string): Promise<DocumentDetailRow | null>;
   replaceDocumentChunks(input: ReplaceDocumentChunksInput): Promise<ReplaceDocumentChunksResult>;
   deactivateDocumentChunks(documentId: string): Promise<number>;
+  getActiveChunksForDocument?:
+    | ((
+        documentId: string,
+        chunkProfile?: 'compact' | 'broad',
+      ) => Promise<readonly DocumentChunkRow[]>)
+    | undefined;
   upsertDlqJob(input: {
     readonly crawlId?: string | undefined;
     readonly site: string;
@@ -32,6 +39,7 @@ export interface RagIndexDbOps {
 export interface RagIndexWorkerDeps {
   readonly modelProvider: ModelProvider;
   readonly dbOps: RagIndexDbOps;
+  readonly enqueueKgExtractJob?: ((payload: KgExtractJobPayload) => Promise<void>) | undefined;
   readonly log: RagIndexWorkerLogger;
 }
 
@@ -121,6 +129,20 @@ export async function processRagIndexJob(
     chunkProfile: job.chunkProfile,
     chunks: embeddedChunks,
   });
+
+  if (deps.enqueueKgExtractJob && deps.dbOps.getActiveChunksForDocument) {
+    const activeChunks = await deps.dbOps.getActiveChunksForDocument(doc.id, job.chunkProfile);
+    for (const chunk of activeChunks) {
+      await deps.enqueueKgExtractJob({
+        documentId: doc.id,
+        documentVersion: job.documentVersion,
+        chunkId: chunk.id,
+        site: doc.site as SiteId,
+        sourceUrl: doc.url,
+        chunkProfile: job.chunkProfile,
+      });
+    }
+  }
 
   deps.log.info(
     `[rag-index:${doc.id}] indexed v${job.documentVersion} profile=${job.chunkProfile} stored=${persisted.chunksStored} deactivated=${persisted.chunksDeactivated} cacheHits=${cacheHits} fresh=${freshEmbeddings}`,

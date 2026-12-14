@@ -2,14 +2,17 @@ import { hostname } from 'node:os';
 import { UnrecoverableError, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import {
+  addKgAlias,
   createPool,
   createPostgresModelCacheStore,
   createPostgresUsageRecorder,
   deactivateDocumentChunks,
   deactivateRemovedDocumentChunks,
+  getActiveChunksForDocument,
   getDocumentById,
   getDocumentCacheHeaders,
   incrementCrawlCounters,
+  insertKgEvidence,
   markDlqJobResolved,
   markMissingDocumentsRemoved,
   replaceDocumentChunks,
@@ -19,6 +22,8 @@ import {
   touchDocumentUnchanged,
   updateCrawlStatus,
   upsertDlqJob,
+  upsertKgEdge,
+  upsertKgNode,
   upsertVersionedDocument,
 } from '@scraper/db';
 import { createCachedModelProvider, createModelProvider, ModelProviderError } from '@scraper/llm';
@@ -26,15 +31,19 @@ import {
   CRAWL_QUEUE_NAME,
   createCrawlQueue,
   createCustomBackoffStrategy,
+  createKgExtractQueue,
   createRagIndexQueue,
   enqueueCrawlJob,
+  enqueueKgExtractJob,
   enqueueRagIndexJob,
+  KG_EXTRACT_QUEUE_NAME,
   parseRedisConnection,
   RAG_INDEX_QUEUE_NAME,
   RedisCrawlCoordinator,
   RedisRobotsCache,
   RedisTokenBucketRunner,
   type CrawlJobPayload,
+  type KgExtractJobPayload,
   type RagIndexJobPayload,
 } from '@scraper/queue';
 import {
@@ -47,6 +56,11 @@ import {
 import { parseEnv } from '@scraper/shared';
 import { PermanentFetchError } from './errors.js';
 import { handleExhaustedJob, processCrawlJob, type WorkerJobDeps } from './job-processor.js';
+import {
+  handleExhaustedKgExtractJob,
+  processKgExtractJob,
+  type KgExtractWorkerDeps,
+} from './kg-extract-processor.js';
 import {
   handleExhaustedRagIndexJob,
   processRagIndexJob,
@@ -63,6 +77,7 @@ async function main(): Promise<void> {
   const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
   const queue = createCrawlQueue(env.REDIS_URL);
   const ragIndexQueue = createRagIndexQueue(env.REDIS_URL);
+  const kgExtractQueue = createKgExtractQueue(env.REDIS_URL);
 
   const rawModelProvider = createModelProvider({
     provider: env.LLM_PROVIDER,
@@ -187,10 +202,14 @@ async function main(): Promise<void> {
 
   const ragIndexDeps: RagIndexWorkerDeps = {
     modelProvider,
+    enqueueKgExtractJob: (kgJob) =>
+      enqueueKgExtractJob(kgExtractQueue, kgJob, { attempts: env.JOB_MAX_ATTEMPTS }),
     dbOps: {
       getDocumentById: (docId) => getDocumentById(pool, docId),
       replaceDocumentChunks: (input) => replaceDocumentChunks(pool, input),
       deactivateDocumentChunks: (docId) => deactivateDocumentChunks(pool, docId),
+      getActiveChunksForDocument: (docId, profile) =>
+        getActiveChunksForDocument(pool, docId, profile),
       upsertDlqJob: (input) => upsertDlqJob(pool, input),
     },
     log: {
@@ -248,13 +267,83 @@ async function main(): Promise<void> {
     `[worker:${workerId}] rag-index ready (queue=${RAG_INDEX_QUEUE_NAME}, provider=${env.LLM_PROVIDER}, profile=${env.CHUNK_PROFILE})`,
   );
 
+  const kgExtractDeps: KgExtractWorkerDeps = {
+    modelProvider,
+    dbOps: {
+      getDocumentById: (docId) => getDocumentById(pool, docId),
+      getActiveChunksForDocument: (docId, profile) =>
+        getActiveChunksForDocument(pool, docId, profile),
+      upsertKgNode: (input) => upsertKgNode(pool, input),
+      addKgAlias: (input) => addKgAlias(pool, input),
+      upsertKgEdge: (input) => upsertKgEdge(pool, input),
+      insertKgEvidence: (input) => insertKgEvidence(pool, input),
+      upsertDlqJob: (input) => upsertDlqJob(pool, input),
+    },
+    log: {
+      info: (msg) => console.log(`[worker:${workerId}] ${msg}`),
+      warn: (msg) => console.warn(`[worker:${workerId}] ${msg}`),
+      error: (msg) => console.error(`[worker:${workerId}] ${msg}`),
+    },
+  };
+
+  const kgWorker = new Worker<KgExtractJobPayload>(
+    KG_EXTRACT_QUEUE_NAME,
+    async (job) => {
+      try {
+        return await processKgExtractJob(job.data, kgExtractDeps);
+      } catch (err: unknown) {
+        if (err instanceof ModelProviderError && !err.retryable) {
+          throw new UnrecoverableError(err.message);
+        }
+        throw err;
+      }
+    },
+    {
+      connection: parseRedisConnection(env.REDIS_URL),
+      concurrency: 1,
+      lockDuration: 120_000,
+      stalledInterval: 15_000,
+      maxStalledCount: 3,
+      settings: {
+        backoffStrategy: createCustomBackoffStrategy(),
+      },
+    },
+  );
+
+  kgWorker.on('failed', (job, err) => {
+    if (!job) {
+      return;
+    }
+    const maxAttempts = job.opts.attempts ?? env.JOB_MAX_ATTEMPTS;
+    const isFinalAttempt = err instanceof UnrecoverableError || job.attemptsMade >= maxAttempts;
+
+    if (isFinalAttempt) {
+      void handleExhaustedKgExtractJob(
+        job.data,
+        job.attemptsMade,
+        err.message,
+        kgExtractDeps,
+      ).catch((dlqErr: unknown) => {
+        console.error(`[worker:${workerId}] KG DLQ write failed:`, dlqErr);
+      });
+    } else {
+      console.warn(
+        `[worker:${workerId}] kg-extract attempt ${job.attemptsMade}/${maxAttempts} failed for ${job.data.sourceUrl}: ${err.message}`,
+      );
+    }
+  });
+
+  console.log(`[worker:${workerId}] kg-extract ready (queue=${KG_EXTRACT_QUEUE_NAME})`);
+
   const shutdown = async (signal: string): Promise<void> => {
     console.log(`[worker:${workerId}] received ${signal}, shutting down gracefully...`);
     clearInterval(heartbeatTimer);
+    await kgWorker.close();
     await ragWorker.close();
     await bullWorker.close();
     await playwrightFetcher.close();
     await httpFetcher.close();
+    await kgExtractQueue.close();
     await ragIndexQueue.close();
     await queue.close();
     await redis.quit();
