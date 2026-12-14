@@ -228,6 +228,42 @@ describe('processCrawlJob', () => {
     expect(deps.enqueueChildJob).not.toHaveBeenCalled();
     expect(deps.dbOps.updateCrawlStatus).not.toHaveBeenCalled();
   });
+
+  it('enqueues rag-index jobs only for created or updated documents and deactivates removed chunks on finalize', async () => {
+    const enqueueRagIndexJob = vi.fn(async () => undefined);
+    const deactivateRemovedChunks = vi.fn(async () => 2);
+
+    const createdDeps = createMockDeps({
+      enqueueRagIndexJob,
+      deactivateRemovedChunks,
+      chunkProfile: 'compact',
+    });
+    vi.mocked(createdDeps.coordinator.adjustInFlight).mockResolvedValueOnce(0);
+    vi.mocked(createdDeps.dbOps.markMissingDocumentsRemoved).mockResolvedValueOnce(2);
+
+    await processCrawlJob({ ...baseJob, depth: 2, maxDepth: 2 }, createdDeps);
+
+    expect(enqueueRagIndexJob).toHaveBeenCalledWith({
+      documentId: 'doc-1',
+      documentVersion: 1,
+      site: 'books-toscrape',
+      sourceUrl: baseJob.url,
+      chunkProfile: 'compact',
+      reason: 'crawl_created',
+    });
+    expect(deactivateRemovedChunks).toHaveBeenCalledWith('books-toscrape');
+
+    const unchangedEnqueue = vi.fn(async () => undefined);
+    const unchangedDeps = createMockDeps({ enqueueRagIndexJob: unchangedEnqueue });
+    vi.mocked(unchangedDeps.dbOps.upsertVersionedDocument).mockResolvedValueOnce({
+      documentId: 'doc-1',
+      version: 1,
+      action: 'unchanged',
+    });
+
+    await processCrawlJob(baseJob, unchangedDeps);
+    expect(unchangedEnqueue).not.toHaveBeenCalled();
+  });
 });
 
 describe('handleExhaustedJob (DLQ)', () => {

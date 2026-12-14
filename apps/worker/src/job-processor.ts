@@ -7,7 +7,7 @@ import {
   type PageFetcher,
   type RobotsCheckResult,
 } from '@scraper/scraper';
-import type { CrawlJobPayload } from '@scraper/queue';
+import type { CrawlJobPayload, RagIndexJobPayload } from '@scraper/queue';
 import {
   validateCleanedDocument,
   type CleanedDocumentInput,
@@ -84,6 +84,10 @@ export interface WorkerJobDeps {
     isCrawlCancelled?(crawlId: string): Promise<boolean>;
   };
   readonly enqueueChildJob: (payload: CrawlJobPayload) => Promise<void>;
+  readonly enqueueRagIndexJob?: ((payload: RagIndexJobPayload) => Promise<void>) | undefined;
+  readonly deactivateRemovedChunks?:
+    ((site: CrawlJobPayload['site']) => Promise<number>) | undefined;
+  readonly chunkProfile?: 'compact' | 'broad' | undefined;
   readonly dbOps: WorkerDbOps;
   readonly extractSiteFields?: (
     site: CrawlJobPayload['site'],
@@ -104,6 +108,9 @@ async function finalizeIfLastJob(job: CrawlJobPayload, deps: WorkerJobDeps): Pro
   const cancelled = (await deps.coordinator.isCrawlCancelled?.(job.crawlId)) ?? false;
   if (remaining <= 0 && !cancelled) {
     const removedCount = await deps.dbOps.markMissingDocumentsRemoved(job.site, job.crawlId);
+    if (removedCount > 0 && deps.deactivateRemovedChunks) {
+      await deps.deactivateRemovedChunks(job.site);
+    }
     await deps.dbOps.updateCrawlStatus(job.crawlId, 'completed');
     deps.log.info(
       `[crawl:${job.crawlId}] completed (site=${job.site}, markedRemoved=${removedCount})`,
@@ -236,6 +243,17 @@ export async function processCrawlJob(
     updated: upsert.action === 'created' || upsert.action === 'updated' ? 1 : 0,
   });
   await deps.dbOps.markDlqJobResolved?.(job.crawlId, job.url);
+
+  if ((upsert.action === 'created' || upsert.action === 'updated') && deps.enqueueRagIndexJob) {
+    await deps.enqueueRagIndexJob({
+      documentId: upsert.documentId,
+      documentVersion: upsert.version,
+      site: job.site,
+      sourceUrl: job.url,
+      chunkProfile: deps.chunkProfile ?? 'compact',
+      reason: upsert.action === 'created' ? 'crawl_created' : 'crawl_updated',
+    });
+  }
 
   // 8. Discover & enqueue child URLs BEFORE decrementing parent in-flight counter
   let childrenEnqueued = 0;

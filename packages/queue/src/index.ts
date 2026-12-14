@@ -14,6 +14,15 @@ export {
   type QueueMetrics,
 } from './crawl-queue.js';
 export {
+  buildRagIndexJobId,
+  createRagIndexQueue,
+  enqueueRagIndexJob,
+  RAG_INDEX_QUEUE_NAME,
+  ragIndexJobPayloadSchema,
+  ragIndexReasonSchema,
+  type RagIndexJobPayload,
+} from './rag-index-queue.js';
+export {
   PAGE_BUDGET_LUA,
   RedisCrawlCoordinator,
   RedisRobotsCache,

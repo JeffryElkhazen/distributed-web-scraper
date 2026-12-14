@@ -11,7 +11,9 @@
   },
   "dependencies": {
     "@scraper/db": "*",
+    "@scraper/llm": "*",
     "@scraper/queue": "*",
+    "@scraper/rag": "*",
     "@scraper/scraper": "*",
     "@scraper/shared": "*"
   }

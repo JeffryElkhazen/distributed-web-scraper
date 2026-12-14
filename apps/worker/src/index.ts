@@ -3,10 +3,16 @@ import { UnrecoverableError, Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import {
   createPool,
+  createPostgresModelCacheStore,
+  createPostgresUsageRecorder,
+  deactivateDocumentChunks,
+  deactivateRemovedDocumentChunks,
+  getDocumentById,
   getDocumentCacheHeaders,
   incrementCrawlCounters,
   markDlqJobResolved,
   markMissingDocumentsRemoved,
+  replaceDocumentChunks,
   runMigrations,
   savePageLinks,
   saveRawPage,
@@ -15,16 +21,21 @@ import {
   upsertDlqJob,
   upsertVersionedDocument,
 } from '@scraper/db';
+import { createCachedModelProvider, createModelProvider, ModelProviderError } from '@scraper/llm';
 import {
   CRAWL_QUEUE_NAME,
   createCrawlQueue,
   createCustomBackoffStrategy,
+  createRagIndexQueue,
   enqueueCrawlJob,
+  enqueueRagIndexJob,
   parseRedisConnection,
+  RAG_INDEX_QUEUE_NAME,
   RedisCrawlCoordinator,
   RedisRobotsCache,
   RedisTokenBucketRunner,
   type CrawlJobPayload,
+  type RagIndexJobPayload,
 } from '@scraper/queue';
 import {
   DistributedDomainRateLimiter,
@@ -36,6 +47,11 @@ import {
 import { parseEnv } from '@scraper/shared';
 import { PermanentFetchError } from './errors.js';
 import { handleExhaustedJob, processCrawlJob, type WorkerJobDeps } from './job-processor.js';
+import {
+  handleExhaustedRagIndexJob,
+  processRagIndexJob,
+  type RagIndexWorkerDeps,
+} from './rag-index-processor.js';
 
 async function main(): Promise<void> {
   const env = parseEnv(process.env);
@@ -46,6 +62,23 @@ async function main(): Promise<void> {
 
   const redis = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
   const queue = createCrawlQueue(env.REDIS_URL);
+  const ragIndexQueue = createRagIndexQueue(env.REDIS_URL);
+
+  const rawModelProvider = createModelProvider({
+    provider: env.LLM_PROVIDER,
+    ollamaBaseUrl: env.OLLAMA_BASE_URL,
+    openaiBaseUrl: env.OPENAI_BASE_URL,
+    openaiApiKey: env.OPENAI_API_KEY,
+    llmModel: env.LLM_MODEL,
+    embeddingModel: env.EMBEDDING_MODEL,
+    embeddingDimensions: env.EMBEDDING_DIMENSIONS,
+    timeoutMs: env.LLM_TIMEOUT_MS,
+  });
+  const modelProvider = createCachedModelProvider({
+    provider: rawModelProvider,
+    cacheStore: createPostgresModelCacheStore(pool),
+    usageLedger: createPostgresUsageRecorder(pool),
+  });
 
   const coordinator = new RedisCrawlCoordinator(redis);
   const robotsService = new RobotsService({
@@ -71,6 +104,10 @@ async function main(): Promise<void> {
     playwrightFetcher,
     coordinator,
     enqueueChildJob: (child) => enqueueCrawlJob(queue, child, { attempts: env.JOB_MAX_ATTEMPTS }),
+    enqueueRagIndexJob: (ragJob) =>
+      enqueueRagIndexJob(ragIndexQueue, ragJob, { attempts: env.JOB_MAX_ATTEMPTS }),
+    deactivateRemovedChunks: (site) => deactivateRemovedDocumentChunks(pool, site),
+    chunkProfile: env.CHUNK_PROFILE,
     dbOps: {
       getDocumentCacheHeaders: (url) => getDocumentCacheHeaders(pool, url),
       saveRawPage: (input) => saveRawPage(pool, input),
@@ -148,12 +185,77 @@ async function main(): Promise<void> {
     `[worker:${workerId}] ready (queue=${CRAWL_QUEUE_NAME}, concurrency=${env.WORKER_CONCURRENCY}, maxAttempts=${env.JOB_MAX_ATTEMPTS})`,
   );
 
+  const ragIndexDeps: RagIndexWorkerDeps = {
+    modelProvider,
+    dbOps: {
+      getDocumentById: (docId) => getDocumentById(pool, docId),
+      replaceDocumentChunks: (input) => replaceDocumentChunks(pool, input),
+      deactivateDocumentChunks: (docId) => deactivateDocumentChunks(pool, docId),
+      upsertDlqJob: (input) => upsertDlqJob(pool, input),
+    },
+    log: {
+      info: (msg) => console.log(`[worker:${workerId}] ${msg}`),
+      warn: (msg) => console.warn(`[worker:${workerId}] ${msg}`),
+      error: (msg) => console.error(`[worker:${workerId}] ${msg}`),
+    },
+  };
+
+  const ragWorker = new Worker<RagIndexJobPayload>(
+    RAG_INDEX_QUEUE_NAME,
+    async (job) => {
+      try {
+        return await processRagIndexJob(job.data, ragIndexDeps);
+      } catch (err: unknown) {
+        if (err instanceof ModelProviderError && !err.retryable) {
+          throw new UnrecoverableError(err.message);
+        }
+        throw err;
+      }
+    },
+    {
+      connection: parseRedisConnection(env.REDIS_URL),
+      concurrency: Math.max(1, Math.min(2, env.WORKER_CONCURRENCY)),
+      lockDuration: 120_000,
+      stalledInterval: 15_000,
+      maxStalledCount: 3,
+      settings: {
+        backoffStrategy: createCustomBackoffStrategy(),
+      },
+    },
+  );
+
+  ragWorker.on('failed', (job, err) => {
+    if (!job) {
+      return;
+    }
+    const maxAttempts = job.opts.attempts ?? env.JOB_MAX_ATTEMPTS;
+    const isFinalAttempt = err instanceof UnrecoverableError || job.attemptsMade >= maxAttempts;
+
+    if (isFinalAttempt) {
+      void handleExhaustedRagIndexJob(job.data, job.attemptsMade, err.message, ragIndexDeps).catch(
+        (dlqErr: unknown) => {
+          console.error(`[worker:${workerId}] RAG DLQ write failed:`, dlqErr);
+        },
+      );
+    } else {
+      console.warn(
+        `[worker:${workerId}] rag-index attempt ${job.attemptsMade}/${maxAttempts} failed for ${job.data.sourceUrl}: ${err.message}`,
+      );
+    }
+  });
+
+  console.log(
+    `[worker:${workerId}] rag-index ready (queue=${RAG_INDEX_QUEUE_NAME}, provider=${env.LLM_PROVIDER}, profile=${env.CHUNK_PROFILE})`,
+  );
+
   const shutdown = async (signal: string): Promise<void> => {
     console.log(`[worker:${workerId}] received ${signal}, shutting down gracefully...`);
     clearInterval(heartbeatTimer);
+    await ragWorker.close();
     await bullWorker.close();
     await playwrightFetcher.close();
     await httpFetcher.close();
+    await ragIndexQueue.close();
     await queue.close();
     await redis.quit();
     await pool.end();
