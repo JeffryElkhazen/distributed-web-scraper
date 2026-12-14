@@ -14,3 +14,4 @@ export * from './graph/ontology.js';
 export * from './graph/deterministic-extractor.js';
 export * from './graph/llm-extractor.js';
 export * from './graph/entity-resolver.js';
+export * from './graph/graphrag-service.js';

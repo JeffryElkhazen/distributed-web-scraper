@@ -106,3 +106,13 @@ export {
   type KgMergeAuditRow,
   type KgPruneResult,
 } from './repositories/kg-maintenance-repository.js';
+export {
+  findSeedNodesForQuestion,
+  getChunksByIds,
+  searchKgNodes,
+  traverseKgSubgraph,
+  type KgEdgeEvidenceRow,
+  type KgSubgraph,
+  type KgSubgraphEdge,
+  type KgSubgraphNode,
+} from './repositories/kg-query-repository.js';
