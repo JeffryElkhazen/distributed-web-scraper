@@ -14,7 +14,7 @@ export const standardEbooksConfig: SiteConfig = Object.freeze({
     try {
       const { pathname } = new URL(url);
       if (
-        pathname.includes('/downloads/') ||
+        /(^|\/)(downloads|feeds)(\/|$)/i.test(pathname) ||
         pathname.includes('/text') ||
         pathname.startsWith('/honeypot') ||
         /\.(epub|azw3|kepub|xhtml|xml|jpg|png|svg|css|js)$/i.test(pathname)
@@ -29,11 +29,32 @@ export const standardEbooksConfig: SiteConfig = Object.freeze({
   extractSiteFields: ($: CheerioAPI): Record<string, unknown> => {
     const fields: Record<string, unknown> = {};
 
-    const author = $('p[typeof="schema:Person"] a, a[rel="schema:author"], p.author, .author')
+    const primaryAuthor = $(
+      'p[typeof="schema:Person"] a, a[rel="schema:author"], p.author, .author',
+    )
       .first()
       .text()
       .replace(/\s+/g, ' ')
       .trim();
+
+    const metaOrSchemaAuthor =
+      primaryAuthor ||
+      ($('meta[name="author"]').attr('content') ?? '').replace(/\s+/g, ' ').trim() ||
+      $('[property="schema:author"] [property="schema:name"], [property="schema:author"]')
+        .first()
+        .text()
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    let author = metaOrSchemaAuthor;
+    if (!author) {
+      const titleText = $('title').first().text().replace(/\s+/g, ' ').trim();
+      const titleMatch = /,\s*by\s+([^–—-]+?)\s*(?:[-–—]|$)/i.exec(titleText);
+      if (titleMatch?.[1]) {
+        author = titleMatch[1].trim();
+      }
+    }
+
     if (author) {
       fields['author'] = author;
     }

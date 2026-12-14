@@ -20,3 +20,7 @@ This folder documents **how** each task in the Distributed Web Scraper (Phase 1)
 
 - [Final Phase 1 Report Draft (all 7 sections)](../report/phase1-report.md)
 - [Narrated Demo Video Script (<= 10 minutes)](../report/demo-video-script.md)
+
+## Phase 2 — RAG & GraphRAG Tasks
+
+- [Task 2.0 — Phase 1 Gap Fixes, Track Declaration & `pgvector` + Ollama Infra](./phase2-task-00-gap-fixes-and-infra.md)

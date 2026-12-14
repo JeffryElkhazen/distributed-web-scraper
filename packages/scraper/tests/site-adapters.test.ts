@@ -65,6 +65,7 @@ describe('Site adapters registry', () => {
       language: 'English',
       genre: 'Romance, Published 1800 -1900',
       chapterCount: 2,
+      readers: ['Karen Savage'],
     });
 
     // Verifies LibriVox chapter table is preserved as a structured table block!
@@ -152,6 +153,127 @@ describe('Site adapters registry', () => {
     expect(cleaned.siteFields).toEqual({
       author: 'Mary Shelley',
       subjects: ['Fiction', 'Science fiction'],
+    });
+  });
+
+  it('deduplicates LibriVox readers across multiple chapters and ignores empty reader cells', () => {
+    const site = getSiteConfig('librivox');
+    const html = `
+      <!doctype html>
+      <html>
+        <head><title>The Count of Monte Cristo | LibriVox</title></head>
+        <body>
+          <main>
+            <h1>The Count of Monte Cristo</h1>
+            <p class="book-page-author"><a href="/author/431">Alexandre Dumas (1802 - 1870)</a></p>
+            <table class="chapter-download">
+              <thead>
+                <tr><th>Section</th><th>Chapter</th><th>Reader</th><th>Time</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>00</td><td>Cast list</td><td>Kristin G.</td><td>00:04:09</td></tr>
+                <tr><td>01</td><td>Chapter 1</td><td>Group</td><td>00:17:12</td></tr>
+                <tr><td>02</td><td>Chapter 2</td><td>Kristin G.</td><td>00:14:43</td></tr>
+                <tr><td>03</td><td>Chapter 3</td><td>   </td><td>00:10:00</td></tr>
+              </tbody>
+            </table>
+          </main>
+        </body>
+      </html>
+    `;
+
+    const cleaned = cleanHtmlDocument({
+      html,
+      url: 'https://librivox.org/the-count-of-monte-cristo-by-alexandre-dumas-4',
+      site: site.id,
+      extractSiteFields: site.extractSiteFields,
+    });
+
+    expect(cleaned.siteFields).toEqual({
+      author: 'Alexandre Dumas (1802 - 1870)',
+      chapterCount: 4,
+      readers: ['Kristin G.', 'Group'],
+    });
+  });
+
+  it('skips Standard Ebooks /feeds and /downloads pages and extracts author fallback from meta or title', () => {
+    const site = getSiteConfig('standardebooks');
+
+    expect(site.shouldFollowLink?.('https://standardebooks.org/ebooks/herman-melville/feeds')).toBe(
+      false,
+    );
+    expect(
+      site.shouldFollowLink?.('https://standardebooks.org/ebooks/herman-melville/downloads'),
+    ).toBe(false);
+    expect(
+      site.shouldFollowLink?.(
+        'https://standardebooks.org/ebooks/herman-melville/downloads/book.epub',
+      ),
+    ).toBe(false);
+    expect(
+      site.shouldFollowLink?.('https://standardebooks.org/ebooks/herman-melville/short-fiction'),
+    ).toBe(true);
+
+    const htmlWithTitleAuthor = `
+      <!doctype html>
+      <html>
+        <head>
+          <title>Short Fiction, by Herman Melville - Free ebook download - Standard Ebooks: Free and liberated ebooks</title>
+        </head>
+        <body>
+          <main>
+            <article>
+              <h1>Short Fiction</h1>
+              <h2>Description</h2>
+              <p>A collection of short stories and novellas.</p>
+              <ul class="tags">
+                <li><a href="/subjects/fiction">Fiction</a></li>
+              </ul>
+            </article>
+          </main>
+        </body>
+      </html>
+    `;
+
+    const cleanedTitleFallback = cleanHtmlDocument({
+      html: htmlWithTitleAuthor,
+      url: 'https://standardebooks.org/ebooks/herman-melville/short-fiction',
+      site: site.id,
+      extractSiteFields: site.extractSiteFields,
+    });
+
+    expect(cleanedTitleFallback.siteFields).toEqual({
+      author: 'Herman Melville',
+      subjects: ['Fiction'],
+    });
+
+    const htmlWithMetaAuthor = `
+      <!doctype html>
+      <html>
+        <head>
+          <title>Frankenstein — Standard Ebooks</title>
+          <meta name="author" content="Mary Shelley" />
+        </head>
+        <body>
+          <main>
+            <article>
+              <h1>Frankenstein</h1>
+              <p>The modern Prometheus.</p>
+            </article>
+          </main>
+        </body>
+      </html>
+    `;
+
+    const cleanedMetaFallback = cleanHtmlDocument({
+      html: htmlWithMetaAuthor,
+      url: 'https://standardebooks.org/ebooks/mary-shelley/frankenstein',
+      site: site.id,
+      extractSiteFields: site.extractSiteFields,
+    });
+
+    expect(cleanedMetaFallback.siteFields).toEqual({
+      author: 'Mary Shelley',
     });
   });
 });

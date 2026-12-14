@@ -1,6 +1,14 @@
-# Distributed Web Scraper — Phase 1
+# Distributed Web Scraper — Phase 1 & Phase 2
 
-A genuinely distributed, fault-tolerant web crawler built with **Node.js (v22 LTS) + TypeScript**, **BullMQ + Redis**, **PostgreSQL 16 (with GIN Full-Text Search)**, **Playwright + Cheerio**, **Fastify + OpenAPI**, and **React + Vite**.
+A genuinely distributed, fault-tolerant web crawler built with **Node.js (v22 LTS) + TypeScript**, **BullMQ + Redis**, **PostgreSQL 16 + `pgvector` (with GIN Full-Text Search)**, **Playwright + Cheerio**, **Fastify + OpenAPI**, and **React + Vite**.
+
+## Phase 2 Track Declaration
+
+> **Declared Track: Part C, Track 1 — GraphRAG** (plus both bonuses: **Re-ranking** and **Phase 1 `page_links` graph edges**).
+>
+> - **Vector Store:** PostgreSQL 16 + `pgvector` (`pgvector/pgvector:pg16`, HNSW index)
+> - **Models:** Local Ollama (`qwen2.5:7b` for extraction/QA + `nomic-embed-text` 768-dim for embeddings) behind a swappable `ModelProvider` interface
+> - **Plan:** [`phase2_implementation_plan.md`](./phase2_implementation_plan.md)
 
 ---
 

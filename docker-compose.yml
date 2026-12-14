@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-scraper}
@@ -73,6 +73,17 @@ services:
       VIEWER_EMAIL: ${VIEWER_EMAIL:-viewer@example.com}
       VIEWER_PASSWORD: ${VIEWER_PASSWORD:-change_me_viewer_password}
       CRAWLER_USER_AGENT: ${CRAWLER_USER_AGENT:-DistributedScraperBot/1.0 (+mailto:jeffry_elkhazen@hotmail.com)}
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:7b}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-768}
+      LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-120000}
+      CHUNK_PROFILE: ${CHUNK_PROFILE:-compact}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     ports:
       - '${API_PORT:-3000}:3000'
     healthcheck:
@@ -109,6 +120,17 @@ services:
       JOB_MAX_ATTEMPTS: ${JOB_MAX_ATTEMPTS:-4}
       REQUEST_TIMEOUT_MS: ${REQUEST_TIMEOUT_MS:-15000}
       DEFAULT_RATE_LIMIT_RPS: ${DEFAULT_RATE_LIMIT_RPS:-1}
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:7b}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-nomic-embed-text}
+      EMBEDDING_DIMENSIONS: ${EMBEDDING_DIMENSIONS:-768}
+      LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-120000}
+      CHUNK_PROFILE: ${CHUNK_PROFILE:-compact}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://api.openai.com/v1}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
 
   web:
     build:
@@ -147,6 +169,18 @@ services:
       AUTOSCALE_QUEUE_LOW_WATERMARK: ${AUTOSCALE_QUEUE_LOW_WATERMARK:-5}
       AUTOSCALE_COOLDOWN_MS: ${AUTOSCALE_COOLDOWN_MS:-30000}
 
+  # Optional containerized Ollama for environments without host Ollama.
+  # Start with: docker compose --profile ollama up -d
+  ollama:
+    profiles: ['ollama']
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    ports:
+      - '${OLLAMA_PORT:-11434}:11434'
+    volumes:
+      - ollama_data:/root/.ollama
+
 volumes:
   postgres_data:
   redis_data:
+  ollama_data:

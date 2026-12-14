@@ -2,6 +2,19 @@ import { z } from 'zod';
 
 const portSchema = z.coerce.number().int().min(1).max(65535);
 
+const httpOrHttpsUrlSchema = (name: string) =>
+  z
+    .string()
+    .url(`${name} must be a valid URL`)
+    .refine((v) => v.startsWith('http://') || v.startsWith('https://'), {
+      message: `${name} must start with http:// or https://`,
+    });
+
+const optionalNonEmptyStringSchema = z.preprocess(
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  z.string().trim().min(1).optional(),
+);
+
 export const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -37,6 +50,15 @@ export const envSchema = z
     AUTOSCALE_QUEUE_HIGH_WATERMARK: z.coerce.number().int().min(1).default(50),
     AUTOSCALE_QUEUE_LOW_WATERMARK: z.coerce.number().int().min(0).default(5),
     AUTOSCALE_COOLDOWN_MS: z.coerce.number().int().min(1000).default(30000),
+    LLM_PROVIDER: z.enum(['ollama', 'openai']).default('ollama'),
+    OLLAMA_BASE_URL: httpOrHttpsUrlSchema('OLLAMA_BASE_URL').default('http://localhost:11434'),
+    LLM_MODEL: z.string().trim().min(1).default('qwen2.5:7b'),
+    EMBEDDING_MODEL: z.string().trim().min(1).default('nomic-embed-text'),
+    EMBEDDING_DIMENSIONS: z.coerce.number().int().min(64).max(4096).default(768),
+    LLM_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600000).default(120000),
+    CHUNK_PROFILE: z.enum(['compact', 'broad']).default('compact'),
+    OPENAI_BASE_URL: httpOrHttpsUrlSchema('OPENAI_BASE_URL').default('https://api.openai.com/v1'),
+    OPENAI_API_KEY: optionalNonEmptyStringSchema,
   })
   .superRefine((data, ctx) => {
     if (data.AUTOSCALE_MIN_WORKERS > data.AUTOSCALE_MAX_WORKERS) {
@@ -44,6 +66,13 @@ export const envSchema = z
         code: z.ZodIssueCode.custom,
         path: ['AUTOSCALE_MIN_WORKERS'],
         message: 'AUTOSCALE_MIN_WORKERS cannot be greater than AUTOSCALE_MAX_WORKERS',
+      });
+    }
+    if (data.LLM_PROVIDER === 'openai' && !data.OPENAI_API_KEY) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['OPENAI_API_KEY'],
+        message: 'OPENAI_API_KEY is required when LLM_PROVIDER is openai',
       });
     }
   });

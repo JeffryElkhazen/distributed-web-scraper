@@ -23,8 +23,27 @@ describe('parseEnv', () => {
     expect(config.DEFAULT_RATE_LIMIT_RPS).toBe(1);
     expect(config.AUTOSCALE_MIN_WORKERS).toBe(1);
     expect(config.AUTOSCALE_MAX_WORKERS).toBe(6);
+    expect(config.LLM_PROVIDER).toBe('ollama');
+    expect(config.OLLAMA_BASE_URL).toBe('http://localhost:11434');
+    expect(config.LLM_MODEL).toBe('qwen2.5:7b');
+    expect(config.EMBEDDING_MODEL).toBe('nomic-embed-text');
+    expect(config.EMBEDDING_DIMENSIONS).toBe(768);
+    expect(config.LLM_TIMEOUT_MS).toBe(120000);
+    expect(config.CHUNK_PROFILE).toBe('compact');
+    expect(config.OPENAI_BASE_URL).toBe('https://api.openai.com/v1');
+    expect(config.OPENAI_API_KEY).toBeUndefined();
     expect(Object.isFrozen(config)).toBe(true);
     expect(input).toEqual(validBaseEnv);
+  });
+
+  it('treats blank OPENAI_API_KEY as undefined when using ollama', () => {
+    const config = parseEnv({
+      ...validBaseEnv,
+      OPENAI_API_KEY: '   ',
+    });
+
+    expect(config.LLM_PROVIDER).toBe('ollama');
+    expect(config.OPENAI_API_KEY).toBeUndefined();
   });
 
   it('coerces custom numeric values from string env vars', () => {
@@ -83,5 +102,59 @@ describe('parseEnv', () => {
         AUTOSCALE_MAX_WORKERS: '2',
       }),
     ).toThrow(/AUTOSCALE_MIN_WORKERS/);
+  });
+
+  it('coerces Phase 2 LLM, embedding, and chunk profile configuration', () => {
+    const config = parseEnv({
+      ...validBaseEnv,
+      LLM_PROVIDER: 'openai',
+      OPENAI_API_KEY: 'sk-test-key',
+      OPENAI_BASE_URL: 'https://api.example.com/v1',
+      LLM_MODEL: 'gpt-4o-mini',
+      EMBEDDING_MODEL: 'text-embedding-3-small',
+      EMBEDDING_DIMENSIONS: '1536',
+      LLM_TIMEOUT_MS: '45000',
+      CHUNK_PROFILE: 'broad',
+    });
+
+    expect(config.LLM_PROVIDER).toBe('openai');
+    expect(config.OPENAI_API_KEY).toBe('sk-test-key');
+    expect(config.OPENAI_BASE_URL).toBe('https://api.example.com/v1');
+    expect(config.LLM_MODEL).toBe('gpt-4o-mini');
+    expect(config.EMBEDDING_MODEL).toBe('text-embedding-3-small');
+    expect(config.EMBEDDING_DIMENSIONS).toBe(1536);
+    expect(config.LLM_TIMEOUT_MS).toBe(45000);
+    expect(config.CHUNK_PROFILE).toBe('broad');
+  });
+
+  it('rejects invalid LLM_PROVIDER, OLLAMA_BASE_URL, EMBEDDING_DIMENSIONS, or missing OPENAI_API_KEY', () => {
+    expect(() =>
+      parseEnv({
+        ...validBaseEnv,
+        LLM_PROVIDER: 'anthropic',
+      }),
+    ).toThrow(/LLM_PROVIDER/);
+
+    expect(() =>
+      parseEnv({
+        ...validBaseEnv,
+        OLLAMA_BASE_URL: 'ftp://localhost:11434',
+      }),
+    ).toThrow(/OLLAMA_BASE_URL/);
+
+    expect(() =>
+      parseEnv({
+        ...validBaseEnv,
+        EMBEDDING_DIMENSIONS: '0',
+      }),
+    ).toThrow(/EMBEDDING_DIMENSIONS/);
+
+    expect(() =>
+      parseEnv({
+        ...validBaseEnv,
+        LLM_PROVIDER: 'openai',
+        OPENAI_API_KEY: '',
+      }),
+    ).toThrow(/OPENAI_API_KEY/);
   });
 });

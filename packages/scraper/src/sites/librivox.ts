@@ -67,6 +67,28 @@ export const librivoxConfig: SiteConfig = Object.freeze({
       fields['chapterCount'] = chapterRows;
     }
 
+    const headerCells = $('table.chapter-download thead th')
+      .map((_, th) => $(th).text().replace(/\s+/g, ' ').trim().toLowerCase())
+      .get();
+    const matchedReaderIdx = headerCells.findIndex(
+      (header) => header.includes('reader') || header.includes('narrator'),
+    );
+    const readerColumnIndex = matchedReaderIdx >= 0 ? matchedReaderIdx : 2;
+
+    const readerSet = new Set<string>();
+    $('table.chapter-download tbody tr').each((_, tr) => {
+      const cells = $(tr).find('td');
+      if (cells.length > readerColumnIndex) {
+        const reader = cells.eq(readerColumnIndex).text().replace(/\s+/g, ' ').trim();
+        if (reader) {
+          readerSet.add(reader);
+        }
+      }
+    });
+    if (readerSet.size > 0) {
+      fields['readers'] = Array.from(readerSet);
+    }
+
     return fields;
   },
 });
