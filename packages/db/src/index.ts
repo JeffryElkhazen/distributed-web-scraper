@@ -94,3 +94,15 @@ export {
   type UpsertKgEdgeInput,
   type UpsertKgNodeInput,
 } from './repositories/kg-repository.js';
+export {
+  findKgNodesByTypeAndSurname,
+  importPageLinksAsKgEdges,
+  listKgMergeAudits,
+  markKgMergeAuditChecked,
+  pruneRemovedDocumentKgEvidence,
+  pruneStaleDocumentKgEvidence,
+  type ImportPageLinksResult,
+  type KgCandidateNodeRow,
+  type KgMergeAuditRow,
+  type KgPruneResult,
+} from './repositories/kg-maintenance-repository.js';

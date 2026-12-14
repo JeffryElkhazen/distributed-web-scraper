@@ -2,6 +2,7 @@ import type {
   ChunkUpsertInput,
   DocumentChunkRow,
   DocumentDetailRow,
+  KgPruneResult,
   ReplaceDocumentChunksInput,
   ReplaceDocumentChunksResult,
 } from '@scraper/db';
@@ -26,6 +27,13 @@ export interface RagIndexDbOps {
         chunkProfile?: 'compact' | 'broad',
       ) => Promise<readonly DocumentChunkRow[]>)
     | undefined;
+  pruneStaleDocumentKgEvidence?:
+    | ((input: {
+        readonly documentId: string;
+        readonly currentVersion: number;
+      }) => Promise<KgPruneResult>)
+    | undefined;
+  pruneRemovedDocumentKgEvidence?: ((documentId: string) => Promise<KgPruneResult>) | undefined;
   upsertDlqJob(input: {
     readonly crawlId?: string | undefined;
     readonly site: string;
@@ -67,6 +75,7 @@ export async function processRagIndexJob(
 
   if (doc.status === 'removed') {
     const deactivated = await deps.dbOps.deactivateDocumentChunks(doc.id);
+    await deps.dbOps.pruneRemovedDocumentKgEvidence?.(doc.id);
     deps.log.info(
       `[rag-index:${doc.id}] deactivated ${deactivated} chunks for removed document ${doc.url}`,
     );
@@ -129,6 +138,13 @@ export async function processRagIndexJob(
     chunkProfile: job.chunkProfile,
     chunks: embeddedChunks,
   });
+
+  if (job.documentVersion > 1 && deps.dbOps.pruneStaleDocumentKgEvidence) {
+    await deps.dbOps.pruneStaleDocumentKgEvidence({
+      documentId: doc.id,
+      currentVersion: job.documentVersion,
+    });
+  }
 
   if (deps.enqueueKgExtractJob && deps.dbOps.getActiveChunksForDocument) {
     const activeChunks = await deps.dbOps.getActiveChunksForDocument(doc.id, job.chunkProfile);

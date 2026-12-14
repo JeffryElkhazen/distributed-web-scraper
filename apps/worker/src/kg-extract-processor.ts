@@ -2,16 +2,20 @@ import type {
   DocumentChunkRow,
   DocumentDetailRow,
   InsertKgEvidenceInput,
+  KgCandidateNodeRow,
   KgNodeRow,
   KgNodeType,
+  RecordKgMergeAuditInput,
   UpsertKgEdgeInput,
   UpsertKgNodeInput,
 } from '@scraper/db';
 import type { ModelProvider } from '@scraper/llm';
 import type { KgExtractJobPayload } from '@scraper/queue';
 import {
+  canonicalizeEntity,
   extractDeterministicKgFromDocument,
   extractKgFromChunk,
+  findCompatiblePersonMatch,
   type KgExtractionPayload,
 } from '@scraper/rag';
 
@@ -29,6 +33,9 @@ export interface KgExtractDbOps {
   }): Promise<void>;
   upsertKgEdge(input: UpsertKgEdgeInput): Promise<string>;
   insertKgEvidence(input: InsertKgEvidenceInput): Promise<string>;
+  findKgNodesByTypeAndSurname?:
+    ((type: KgNodeType, surname: string) => Promise<readonly KgCandidateNodeRow[]>) | undefined;
+  recordKgMergeAudit?: ((input: RecordKgMergeAuditInput) => Promise<void>) | undefined;
   upsertDlqJob(input: {
     readonly crawlId?: string | undefined;
     readonly site: string;
@@ -71,27 +78,6 @@ export interface KgExtractJobOutcome {
   readonly edgesPersisted?: number;
 }
 
-function defaultResolveEntityKey(
-  type: KgNodeType,
-  rawName: string,
-): {
-  readonly key: string;
-  readonly canonicalName: string;
-  readonly normalizedAlias: string;
-} {
-  const normalizedAlias = rawName
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  const slug = normalizedAlias.replace(/\s+/g, '-') || 'unknown';
-  return {
-    key: `${type.toLowerCase()}:${slug}`,
-    canonicalName: rawName.trim(),
-    normalizedAlias: normalizedAlias || slug,
-  };
-}
-
 async function persistKgPayloadWithProvenance(input: {
   readonly payload: KgExtractionPayload;
   readonly documentId: string;
@@ -100,8 +86,50 @@ async function persistKgPayloadWithProvenance(input: {
   readonly sourceUrl: string;
   readonly deps: KgExtractWorkerDeps;
 }): Promise<{ readonly nodesPersisted: number; readonly edgesPersisted: number }> {
-  const resolver = input.deps.resolveEntityKey ?? defaultResolveEntityKey;
   const nodeIdByComposite = new Map<string, string>();
+
+  const resolveEntity = async (
+    type: KgNodeType,
+    rawName: string,
+  ): Promise<{
+    readonly key: string;
+    readonly canonicalName: string;
+    readonly normalizedAlias: string;
+    readonly mergeRule: string | null;
+    readonly confidence: number;
+  }> => {
+    if (input.deps.resolveEntityKey) {
+      const custom = input.deps.resolveEntityKey(type, rawName);
+      return { ...custom, mergeRule: null, confidence: 1.0 };
+    }
+
+    const tier1 = canonicalizeEntity(type, rawName);
+    if (
+      (type === 'Author' || type === 'Narrator') &&
+      tier1.surname &&
+      input.deps.dbOps.findKgNodesByTypeAndSurname
+    ) {
+      const candidates = await input.deps.dbOps.findKgNodesByTypeAndSurname(type, tier1.surname);
+      const tier2 = findCompatiblePersonMatch(tier1, candidates);
+      if (tier2 && tier2.targetNode.key !== tier1.key) {
+        return {
+          key: tier2.targetNode.key,
+          canonicalName: tier2.targetNode.name,
+          normalizedAlias: tier1.normalizedAlias,
+          mergeRule: tier2.ruleName,
+          confidence: tier2.confidence,
+        };
+      }
+    }
+
+    return {
+      key: tier1.key,
+      canonicalName: tier1.canonicalName,
+      normalizedAlias: tier1.normalizedAlias,
+      mergeRule: tier1.mergeRule,
+      confidence: 1.0,
+    };
+  };
 
   const ensureNode = async (
     type: KgNodeType,
@@ -109,13 +137,14 @@ async function persistKgPayloadWithProvenance(input: {
     props: Readonly<Record<string, unknown>>,
     span: string,
   ): Promise<string> => {
-    const resolved = resolver(type, rawName);
+    const resolved = await resolveEntity(type, rawName);
+    const trimmedRaw = rawName.trim();
     const cacheKey = `${type}::${resolved.key}`;
     const existingId = nodeIdByComposite.get(cacheKey);
     if (existingId) {
       await input.deps.dbOps.addKgAlias({
         nodeId: existingId,
-        alias: rawName.trim(),
+        alias: trimmedRaw,
         normalizedAlias: resolved.normalizedAlias,
       });
       return existingId;
@@ -129,9 +158,20 @@ async function persistKgPayloadWithProvenance(input: {
     });
     await input.deps.dbOps.addKgAlias({
       nodeId: row.id,
-      alias: rawName.trim(),
+      alias: trimmedRaw,
       normalizedAlias: resolved.normalizedAlias,
     });
+    if (resolved.mergeRule && trimmedRaw !== row.name && input.deps.dbOps.recordKgMergeAudit) {
+      await input.deps.dbOps.recordKgMergeAudit({
+        nodeId: row.id,
+        entityType: type,
+        canonicalName: row.name,
+        mergedAlias: trimmedRaw,
+        ruleName: resolved.mergeRule,
+        sourceUrl: input.sourceUrl,
+        confidence: resolved.confidence,
+      });
+    }
     await input.deps.dbOps.insertKgEvidence({
       nodeId: row.id,
       documentId: input.documentId,

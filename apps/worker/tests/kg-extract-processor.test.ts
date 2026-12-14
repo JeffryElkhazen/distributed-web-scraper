@@ -224,4 +224,77 @@ describe('processKgExtractJob', () => {
       lastError: '[kg-extract:v2:chunk-1] timeout',
     });
   });
+
+  it('resolves Tier 1 surface forms and Tier 2 compatible initials and records merge audits', async () => {
+    const recordKgMergeAudit = vi.fn(async () => undefined);
+    const findKgNodesByTypeAndSurname = vi.fn(async () => [
+      { id: '77', type: 'Author' as const, key: 'author:alexandre-dumas', name: 'Alexandre Dumas' },
+    ]);
+
+    const chatJson = vi.fn(async () =>
+      Object.freeze({
+        provider: 'ollama' as const,
+        model: 'qwen2.5:7b',
+        data: {
+          nodes: [{ type: 'Author', name: 'A. Dumas', span: 'by A. Dumas' }],
+          edges: [
+            {
+              type: 'WROTE',
+              from: { type: 'Author', name: 'A. Dumas' },
+              to: { type: 'Book', name: 'The Count of Monte Cristo (Version 4 Dramatic Reading)' },
+              span: 'A. Dumas wrote The Count of Monte Cristo',
+            },
+          ],
+        },
+        rawText: '{}',
+        usage: Object.freeze({ promptTokens: 40, completionTokens: 20, totalTokens: 60 }),
+        estimatedCostUsd: 0,
+        cached: false,
+        latencyMs: 10,
+      }),
+    ) as ModelProvider['chatJson'];
+
+    const { deps, upsertNodeSpy } = createDeps(
+      makeDoc({
+        title: 'The Count of Monte Cristo (Version 4 Dramatic Reading)',
+        site_fields: { author: 'Alexandre Dumas (1802 - 1870)' },
+      }),
+      [makeChunk({ block_types: ['paragraph'] })],
+      chatJson,
+    );
+
+    const outcome = await processKgExtractJob(baseJob, {
+      ...deps,
+      dbOps: {
+        ...deps.dbOps,
+        findKgNodesByTypeAndSurname,
+        recordKgMergeAudit,
+      },
+    });
+
+    expect(outcome.status).toBe('extracted_llm');
+    expect(findKgNodesByTypeAndSurname).toHaveBeenCalledWith('Author', 'Dumas');
+    expect(upsertNodeSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'Author',
+        key: 'author:alexandre-dumas',
+        name: 'Alexandre Dumas',
+      }),
+    );
+    expect(upsertNodeSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'Book',
+        key: 'book:the-count-of-monte-cristo',
+        name: 'The Count of Monte Cristo',
+      }),
+    );
+    expect(recordKgMergeAudit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entityType: 'Author',
+        canonicalName: 'Alexandre Dumas',
+        mergedAlias: 'A. Dumas',
+        ruleName: 'compatible_initial_surname',
+      }),
+    );
+  });
 });

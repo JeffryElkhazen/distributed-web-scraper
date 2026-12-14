@@ -13,3 +13,4 @@ export * from './qa/rag-answer-service.js';
 export * from './graph/ontology.js';
 export * from './graph/deterministic-extractor.js';
 export * from './graph/llm-extractor.js';
+export * from './graph/entity-resolver.js';

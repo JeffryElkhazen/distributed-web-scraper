@@ -8,6 +8,7 @@ import {
   createPostgresUsageRecorder,
   deactivateDocumentChunks,
   deactivateRemovedDocumentChunks,
+  findKgNodesByTypeAndSurname,
   getActiveChunksForDocument,
   getDocumentById,
   getDocumentCacheHeaders,
@@ -15,6 +16,9 @@ import {
   insertKgEvidence,
   markDlqJobResolved,
   markMissingDocumentsRemoved,
+  pruneRemovedDocumentKgEvidence,
+  pruneStaleDocumentKgEvidence,
+  recordKgMergeAudit,
   replaceDocumentChunks,
   runMigrations,
   savePageLinks,
@@ -210,6 +214,8 @@ async function main(): Promise<void> {
       deactivateDocumentChunks: (docId) => deactivateDocumentChunks(pool, docId),
       getActiveChunksForDocument: (docId, profile) =>
         getActiveChunksForDocument(pool, docId, profile),
+      pruneStaleDocumentKgEvidence: (input) => pruneStaleDocumentKgEvidence(pool, input),
+      pruneRemovedDocumentKgEvidence: (docId) => pruneRemovedDocumentKgEvidence(pool, docId),
       upsertDlqJob: (input) => upsertDlqJob(pool, input),
     },
     log: {
@@ -277,6 +283,9 @@ async function main(): Promise<void> {
       addKgAlias: (input) => addKgAlias(pool, input),
       upsertKgEdge: (input) => upsertKgEdge(pool, input),
       insertKgEvidence: (input) => insertKgEvidence(pool, input),
+      findKgNodesByTypeAndSurname: (type, surname) =>
+        findKgNodesByTypeAndSurname(pool, type, surname),
+      recordKgMergeAudit: (input) => recordKgMergeAudit(pool, input),
       upsertDlqJob: (input) => upsertDlqJob(pool, input),
     },
     log: {

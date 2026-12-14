@@ -86,7 +86,7 @@ Every micro-task follows a strict **4-step gated loop**:
 
 - [x] **Task 2.7 — Books & Literature Ontology (`graph/ontology.md`) & PostgreSQL Graph Schema**
 - [x] **Task 2.8 — Hybrid KG Extraction (Phase 1 Selector Reuse + Validated LLM JSON) & Worker Queue**
-- [ ] **Task 2.9 — Entity Resolution, Alias Merging, Versioned Pruning & Bonus `page_links` Edges (+4 pts)**
+- [x] **Task 2.9 — Entity Resolution, Alias Merging, Versioned Pruning & Bonus `page_links` Edges (+4 pts)**
 - [ ] **Task 2.10 — GraphRAG Retrieval (`WITH RECURSIVE` Multi-Hop Traversal) & Cited Subgraph Answers**
 
 ### API, UI, Evaluation & Final Deliverables

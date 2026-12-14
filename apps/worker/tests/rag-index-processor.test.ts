@@ -258,4 +258,43 @@ describe('processRagIndexJob', () => {
       chunkProfile: 'compact',
     });
   });
+
+  it('prunes stale KG evidence on version > 1 re-index and prunes removed document KG evidence', async () => {
+    const { provider } = createSpyModelProvider();
+    const pruneStaleDocumentKgEvidence = vi.fn(async () => ({
+      evidenceDeleted: 3,
+      edgesPruned: 1,
+      nodesPruned: 0,
+    }));
+    const pruneRemovedDocumentKgEvidence = vi.fn(async () => ({
+      evidenceDeleted: 5,
+      edgesPruned: 2,
+      nodesPruned: 1,
+    }));
+
+    const { deps } = createDeps(makeDoc({ current_version: 2 }), provider);
+    await processRagIndexJob(baseJob, {
+      ...deps,
+      dbOps: {
+        ...deps.dbOps,
+        pruneStaleDocumentKgEvidence,
+        pruneRemovedDocumentKgEvidence,
+      },
+    });
+    expect(pruneStaleDocumentKgEvidence).toHaveBeenCalledWith({
+      documentId: 'doc-1',
+      currentVersion: 2,
+    });
+
+    const removedDeps = createDeps(makeDoc({ status: 'removed' }), provider);
+    await processRagIndexJob(baseJob, {
+      ...removedDeps.deps,
+      dbOps: {
+        ...removedDeps.deps.dbOps,
+        pruneStaleDocumentKgEvidence,
+        pruneRemovedDocumentKgEvidence,
+      },
+    });
+    expect(pruneRemovedDocumentKgEvidence).toHaveBeenCalledWith('doc-1');
+  });
 });
