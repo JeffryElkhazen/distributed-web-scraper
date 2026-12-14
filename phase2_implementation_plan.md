@@ -76,7 +76,7 @@ Every micro-task follows a strict **4-step gated loop**:
 
 ### Part A — RAG Core (25 pts + 4 Bonus)
 
-- [ ] **Task 2.2 — Structure-Aware Chunker & Two-Setting Profiles (`packages/rag`)**
+- [x] **Task 2.2 — Structure-Aware Chunker & Two-Setting Profiles (`packages/rag`)**
 - [ ] **Task 2.3 — `pgvector` Schema Migration, Chunk Repository & Versioned Re-Indexing**
 - [ ] **Task 2.4 — Queued Embedding & Indexing Worker Pipeline (BullMQ + Retries + DLQ)**
 - [ ] **Task 2.5 — Hybrid Retrieval (FTS + `pgvector` RRF) & Bonus Re-Ranking (+4 pts)**

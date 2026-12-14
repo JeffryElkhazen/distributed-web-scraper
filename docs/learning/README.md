@@ -25,3 +25,4 @@ This folder documents **how** each task in the Distributed Web Scraper (Phase 1)
 
 - [Task 2.0 — Phase 1 Gap Fixes, Track Declaration & `pgvector` + Ollama Infra](./phase2-task-00-gap-fixes-and-infra.md)
 - [Task 2.1 — Swappable Model Provider (`packages/llm`), Prompt Loader, Content-Hash Cache & Cost Ledger](./phase2-task-01-model-provider-and-cache.md)
+- [Task 2.2 — Structure-Aware Chunker & Two-Setting Profiles (`packages/rag`)](./phase2-task-02-structure-aware-chunking.md)
