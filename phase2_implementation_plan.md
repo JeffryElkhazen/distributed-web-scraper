@@ -72,7 +72,7 @@ Every micro-task follows a strict **4-step gated loop**:
 ### Foundation & Models
 
 - [x] **Task 2.0 — Phase 1 Gap Fixes, Track Declaration & `pgvector` + Ollama Infra**
-- [ ] **Task 2.1 — Swappable Model Provider (`packages/llm`), Prompt Loader, Content-Hash Cache & Cost Ledger**
+- [x] **Task 2.1 — Swappable Model Provider (`packages/llm`), Prompt Loader, Content-Hash Cache & Cost Ledger**
 
 ### Part A — RAG Core (25 pts + 4 Bonus)
 
