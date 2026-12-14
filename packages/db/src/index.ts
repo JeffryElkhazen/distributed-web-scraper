@@ -49,3 +49,25 @@ export {
   type RawPageRow,
   type SearchResultRow,
 } from './repositories/query-repository.js';
+export {
+  deactivateDocumentChunks,
+  deactivateRemovedDocumentChunks,
+  formatPgVector,
+  getActiveChunksForDocument,
+  getChunkStats,
+  parsePgVector,
+  replaceDocumentChunks,
+  type ChunkProfile,
+  type ChunkProfileStats,
+  type ChunkUpsertInput,
+  type DocumentChunkRow,
+  type ReplaceDocumentChunksInput,
+  type ReplaceDocumentChunksResult,
+} from './repositories/chunk-repository.js';
+export {
+  createPostgresModelCacheStore,
+  createPostgresUsageRecorder,
+  getModelUsageSummary,
+  type PersistedUsageBucket,
+  type PersistedUsageSummary,
+} from './repositories/model-cache-repository.js';

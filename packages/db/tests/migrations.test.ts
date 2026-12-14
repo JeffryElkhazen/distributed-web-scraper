@@ -31,6 +31,15 @@ describe('loadMigrations', () => {
 
     const cancelledMigration = migrations.find((m) => m.name === '003_crawl_cancelled_status.sql');
     expect(cancelledMigration?.sql).toContain("'cancelled'");
+
+    const ragMigration = migrations.find((m) => m.name === '004_rag_chunks_and_cache.sql');
+    expect(ragMigration).toBeDefined();
+    expect(ragMigration?.sql).toContain('CREATE EXTENSION IF NOT EXISTS vector');
+    expect(ragMigration?.sql).toContain('CREATE TABLE IF NOT EXISTS document_chunks');
+    expect(ragMigration?.sql).toContain('CREATE TABLE IF NOT EXISTS model_cache');
+    expect(ragMigration?.sql).toContain('CREATE TABLE IF NOT EXISTS model_usage_logs');
+    expect(ragMigration?.sql).toContain('USING hnsw (embedding vector_cosine_ops)');
+    expect(ragMigration?.sql).toContain('USING GIN (search_vector)');
   });
 });
 
