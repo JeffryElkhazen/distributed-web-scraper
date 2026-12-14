@@ -27,6 +27,7 @@ import {
   type UserRole,
 } from '@scraper/shared';
 import { verifyPassword } from './auth/password.js';
+import { registerPhase2Routes, type Phase2ApiDeps } from './routes/phase2-routes.js';
 
 interface JwtPayload {
   readonly sub: string;
@@ -83,6 +84,7 @@ export interface ApiDeps {
     pingDb(): Promise<boolean>;
     pingRedis(): Promise<boolean>;
   };
+  readonly phase2?: Phase2ApiDeps | undefined;
 }
 
 const loginBodySchema = z.object({
@@ -124,8 +126,8 @@ export async function buildApiApp(deps: ApiDeps): Promise<FastifyInstance> {
       info: {
         title: 'Distributed Web Scraper API',
         description:
-          'Phase 1 authenticated REST API with RBAC (admin/viewer), crawl management, versioned structured documents, DLQ retries, and PostgreSQL Full-Text Search.',
-        version: '1.0.0',
+          'Phase 1 & Phase 2 authenticated REST API with RBAC (admin/viewer), crawl management, versioned structured documents, DLQ retries, FTS + pgvector hybrid search, cited RAG/GraphRAG QA, Knowledge Graph traversal, and BullMQ indexing.',
+        version: '2.0.0',
       },
       components: {
         securitySchemes: {
@@ -525,6 +527,15 @@ export async function buildApiApp(deps: ApiDeps): Promise<FastifyInstance> {
 
       return { ok: true, job: updated };
     },
+  );
+
+  registerPhase2Routes(
+    app,
+    {
+      phase2: deps.phase2,
+      documents: deps.documents,
+    },
+    requireRole,
   );
 
   await app.ready();
