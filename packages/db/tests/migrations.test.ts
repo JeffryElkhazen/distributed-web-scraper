@@ -40,6 +40,15 @@ describe('loadMigrations', () => {
     expect(ragMigration?.sql).toContain('CREATE TABLE IF NOT EXISTS model_usage_logs');
     expect(ragMigration?.sql).toContain('USING hnsw (embedding vector_cosine_ops)');
     expect(ragMigration?.sql).toContain('USING GIN (search_vector)');
+
+    const kgMigration = migrations.find((m) => m.name === '005_knowledge_graph.sql');
+    expect(kgMigration).toBeDefined();
+    for (const table of ['kg_node', 'kg_alias', 'kg_edge', 'kg_evidence', 'kg_merge_audit']) {
+      expect(kgMigration?.sql).toContain(`CREATE TABLE IF NOT EXISTS ${table}`);
+    }
+    expect(kgMigration?.sql).toContain('CHECK ((node_id IS NULL) <> (edge_id IS NULL))');
+    expect(kgMigration?.sql).toContain('idx_kg_edge_src_type');
+    expect(kgMigration?.sql).toContain('idx_kg_edge_dst_type');
   });
 });
 

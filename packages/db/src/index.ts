@@ -78,3 +78,19 @@ export {
   type ChunkKeywordSearchInput,
   type ChunkVectorSearchInput,
 } from './repositories/chunk-search-repository.js';
+export {
+  addKgAlias,
+  getKgStats,
+  insertKgEvidence,
+  recordKgMergeAudit,
+  upsertKgEdge,
+  upsertKgNode,
+  type InsertKgEvidenceInput,
+  type KgEdgeType,
+  type KgNodeRow,
+  type KgNodeType,
+  type KgStats,
+  type RecordKgMergeAuditInput,
+  type UpsertKgEdgeInput,
+  type UpsertKgNodeInput,
+} from './repositories/kg-repository.js';
