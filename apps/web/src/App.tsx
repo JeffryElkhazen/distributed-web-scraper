@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react';
-import { ApiClient, type AuthUser } from './api/client.js';
+import { ApiClient, type AuthUser, type GraphSubgraph } from './api/client.js';
+import { AskView } from './components/AskView.js';
 import { DashboardView } from './components/DashboardView.js';
 import { DocumentView } from './components/DocumentView.js';
+import { GraphExplorerView } from './components/GraphExplorerView.js';
 import { LoginView } from './components/LoginView.js';
 import { SearchView } from './components/SearchView.js';
 
-type ActiveTab = 'dashboard' | 'search' | 'document';
+type ActiveTab = 'dashboard' | 'search' | 'ask' | 'graph' | 'document';
+type ReturnTab = 'dashboard' | 'search' | 'ask' | 'graph';
 
 export function App() {
   const [token, setToken] = useState<string | null>(() => sessionStorage.getItem('scraper_token'));
@@ -14,7 +17,9 @@ export function App() {
     return saved ? (JSON.parse(saved) as AuthUser) : null;
   });
   const [tab, setTab] = useState<ActiveTab>('dashboard');
+  const [returnTab, setReturnTab] = useState<ReturnTab>('search');
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
+  const [explorerSubgraph, setExplorerSubgraph] = useState<GraphSubgraph | null>(null);
 
   const client = useMemo(() => new ApiClient('/api', token), [token]);
 
@@ -32,6 +37,13 @@ export function App() {
     setToken(null);
     setUser(null);
     setSelectedDocId(null);
+    setExplorerSubgraph(null);
+  };
+
+  const openDocumentFrom = (sourceTab: ReturnTab, documentId: string) => {
+    setReturnTab(sourceTab);
+    setSelectedDocId(documentId);
+    setTab('document');
   };
 
   if (!token || !user) {
@@ -57,6 +69,20 @@ export function App() {
           >
             Search &amp; Browse
           </button>
+          <button
+            type="button"
+            className={`btn ${tab === 'ask' ? '' : 'btn-secondary'}`}
+            onClick={() => setTab('ask')}
+          >
+            Ask (RAG / GraphRAG)
+          </button>
+          <button
+            type="button"
+            className={`btn ${tab === 'graph' ? '' : 'btn-secondary'}`}
+            onClick={() => setTab('graph')}
+          >
+            Graph Explorer
+          </button>
         </div>
 
         <div className="topbar-nav">
@@ -73,19 +99,30 @@ export function App() {
       <main className="container">
         {tab === 'dashboard' && <DashboardView client={client} user={user} />}
         {tab === 'search' && (
-          <SearchView
+          <SearchView client={client} onSelectDocument={(id) => openDocumentFrom('search', id)} />
+        )}
+        {tab === 'ask' && (
+          <AskView
             client={client}
-            onSelectDocument={(id) => {
-              setSelectedDocId(id);
-              setTab('document');
+            onSelectDocument={(id) => openDocumentFrom('ask', id)}
+            onOpenSubgraph={(subgraph) => {
+              setExplorerSubgraph(subgraph);
+              setTab('graph');
             }}
+          />
+        )}
+        {tab === 'graph' && (
+          <GraphExplorerView
+            client={client}
+            initialSubgraph={explorerSubgraph}
+            onSelectDocument={(id) => openDocumentFrom('graph', id)}
           />
         )}
         {tab === 'document' && selectedDocId && (
           <DocumentView
             client={client}
             documentId={selectedDocId}
-            onBack={() => setTab('search')}
+            onBack={() => setTab(returnTab)}
           />
         )}
       </main>

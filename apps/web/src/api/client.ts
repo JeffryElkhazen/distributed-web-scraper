@@ -1,3 +1,18 @@
+import type {
+  AskRequestPayload,
+  AskResponse,
+  ChunkProfile,
+  GraphNodesSearchResponse,
+  GraphSubgraph,
+  HybridSearchResponse,
+  IndexStatsResponse,
+  KgNodeType,
+  ReindexRequestPayload,
+  ReindexResponse,
+} from './phase2-types.js';
+
+export type * from './phase2-types.js';
+
 export type UserRole = 'admin' | 'viewer';
 
 export interface AuthUser {
@@ -137,8 +152,16 @@ export class ApiClient {
     if (!response.ok) {
       let message = `HTTP ${response.status}`;
       try {
-        const body = (await response.json()) as { error?: string };
-        if (body.error) {
+        const body = (await response.json()) as {
+          error?: string;
+          message?: string;
+          details?: readonly string[];
+        };
+        if (body.error && body.message) {
+          message = `${body.error}: ${body.message}`;
+        } else if (body.error && Array.isArray(body.details) && body.details.length > 0) {
+          message = `${body.error} (${body.details.join('; ')})`;
+        } else if (body.error) {
           message = body.error;
         }
       } catch {
@@ -228,5 +251,85 @@ export class ApiClient {
     params.set('page', String(page));
     params.set('pageSize', String(pageSize));
     return this.request(`/search?${params.toString()}`);
+  }
+
+  hybridSearch(input: {
+    readonly query: string;
+    readonly site?: string | undefined;
+    readonly chunkProfile?: ChunkProfile | undefined;
+    readonly topK?: number | undefined;
+    readonly rerank?: boolean | undefined;
+  }): Promise<HybridSearchResponse> {
+    const params = new URLSearchParams({ q: input.query });
+    if (input.site) {
+      params.set('site', input.site);
+    }
+    if (input.chunkProfile) {
+      params.set('chunkProfile', input.chunkProfile);
+    }
+    if (input.topK !== undefined) {
+      params.set('topK', String(input.topK));
+    }
+    if (input.rerank !== undefined) {
+      params.set('rerank', String(input.rerank));
+    }
+    return this.request(`/search/hybrid?${params.toString()}`);
+  }
+
+  ask(payload: AskRequestPayload): Promise<AskResponse> {
+    return this.request('/ask', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  searchGraphNodes(
+    query: string,
+    type?: KgNodeType,
+    limit?: number,
+  ): Promise<GraphNodesSearchResponse> {
+    const params = new URLSearchParams({ q: query });
+    if (type) {
+      params.set('type', type);
+    }
+    if (limit !== undefined) {
+      params.set('limit', String(limit));
+    }
+    return this.request(`/graph/nodes?${params.toString()}`);
+  }
+
+  getGraphNeighbors(
+    nodeId: string,
+    options: {
+      readonly depth?: number | undefined;
+      readonly includeLinkEdges?: boolean | undefined;
+      readonly maxEdges?: number | undefined;
+    } = {},
+  ): Promise<GraphSubgraph> {
+    const params = new URLSearchParams();
+    if (options.depth !== undefined) {
+      params.set('depth', String(options.depth));
+    }
+    if (options.includeLinkEdges !== undefined) {
+      params.set('includeLinkEdges', String(options.includeLinkEdges));
+    }
+    if (options.maxEdges !== undefined) {
+      params.set('maxEdges', String(options.maxEdges));
+    }
+    const qs = params.toString();
+    return this.request(
+      `/graph/nodes/${encodeURIComponent(nodeId)}/neighbors${qs ? `?${qs}` : ''}`,
+    );
+  }
+
+  getIndexStats(): Promise<IndexStatsResponse> {
+    return this.request('/index/stats');
+  }
+
+  triggerReindex(payload: ReindexRequestPayload = {}): Promise<ReindexResponse> {
+    return this.request('/index/reindex', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
   }
 }

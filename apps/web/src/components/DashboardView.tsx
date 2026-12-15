@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import type { ApiClient, AuthUser, CrawlItem, DlqItem, HealthResponse } from '../api/client.js';
+import type {
+  ApiClient,
+  AuthUser,
+  CrawlItem,
+  DlqItem,
+  HealthResponse,
+  IndexStatsResponse,
+} from '../api/client.js';
+import { Phase2TelemetrySection } from './Phase2TelemetrySection.js';
 
 interface DashboardViewProps {
   readonly client: ApiClient;
@@ -17,6 +25,8 @@ export function DashboardView({ client, user }: DashboardViewProps) {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [crawls, setCrawls] = useState<readonly CrawlItem[]>([]);
   const [dlq, setDlq] = useState<readonly DlqItem[]>([]);
+  const [indexStats, setIndexStats] = useState<IndexStatsResponse | null>(null);
+  const [statsUnavailable, setStatsUnavailable] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -39,6 +49,15 @@ export function DashboardView({ client, user }: DashboardViewProps) {
         const d = await client.getDlq();
         setDlq(d.items);
       }
+
+      try {
+        const p2 = await client.getIndexStats();
+        setIndexStats(p2);
+        setStatsUnavailable(false);
+      } catch {
+        setStatsUnavailable(true);
+      }
+
       setError(null);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to refresh dashboard');
@@ -315,6 +334,21 @@ export function DashboardView({ client, user }: DashboardViewProps) {
           )}
         </div>
       )}
+      <Phase2TelemetrySection
+        client={client}
+        isAdmin={isAdmin}
+        stats={indexStats}
+        statsUnavailable={statsUnavailable}
+        onNotice={(msg) => {
+          setError(null);
+          setNotice(msg);
+        }}
+        onError={(msg) => {
+          setNotice(null);
+          setError(msg);
+        }}
+        onRefresh={refresh}
+      />
     </div>
   );
 }

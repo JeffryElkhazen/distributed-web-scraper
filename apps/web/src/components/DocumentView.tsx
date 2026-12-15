@@ -120,7 +120,7 @@ export function DocumentView({ client, documentId, onBack }: DocumentViewProps) 
   return (
     <div>
       <button className="btn btn-outline" type="button" onClick={onBack}>
-        &larr; Back to Search
+        &larr; Back
       </button>
 
       <div className="card" style={{ marginTop: '1rem' }}>
