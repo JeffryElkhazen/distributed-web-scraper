@@ -1,0 +1,417 @@
+{
+  "version": "1.0.0",
+  "corpus": "books-and-literature-phase1-sample-480",
+  "questions": [
+    {
+      "id": "sf-01",
+      "category": "single_fact",
+      "question": "What is the GBP price and stock count of 'How Music Works' on Books to Scrape?",
+      "expectedAnswer": "How Music Works costs £37.32 GBP with 19 copies in stock on Books to Scrape.",
+      "expectedFacts": ["37.32", "19"],
+      "expectedSourceUrls": ["https://books.toscrape.com/catalogue/how-music-works_979/index.html"],
+      "expectedSites": ["books-toscrape"],
+      "shouldRefuse": false,
+      "handCheckPriority": true
+    },
+    {
+      "id": "sf-02",
+      "category": "single_fact",
+      "question": "What is the UPC, category, and price of 'In Her Wake' on Books to Scrape?",
+      "expectedAnswer": "In Her Wake is in the Thriller category with UPC 23356462d1320d61 and a price of £12.84 GBP.",
+      "expectedFacts": ["23356462d1320d61", "Thriller", "12.84"],
+      "expectedSourceUrls": ["https://books.toscrape.com/catalogue/in-her-wake_980/index.html"],
+      "expectedSites": ["books-toscrape"],
+      "shouldRefuse": false,
+      "handCheckPriority": false
+    },
+    {
+      "id": "sf-03",
+      "category": "single_fact",
+      "question": "What is the price, category, and stock count of 'Boar Island (Anna Pigeon #19)' on Books to Scrape?",
+      "expectedAnswer": "Boar Island (Anna Pigeon #19) is in the Mystery category, priced at £59.48 GBP, with 12 copies in stock.",
+      "expectedFacts": ["59.48", "Mystery", "12"],
+      "expectedSourceUrls": [
+        "https://books.toscrape.com/catalogue/boar-island-anna-pigeon-19_613/index.html"
+      ],
+      "expectedSites": ["books-toscrape"],
+      "shouldRefuse": false,
+      "handCheckPriority": false
+    },
+    {
+      "id": "sf-04",
+      "category": "single_fact",
+      "question": "What is the total runtime and chapter count of 'The Count of Monte Cristo (Version 4 Dramatic Reading)' on LibriVox?",
+      "expectedAnswer": "The Count of Monte Cristo (Version 4 Dramatic Reading) by Alexandre Dumas has a total runtime of 49:39:51 across 119 chapters.",
+      "expectedFacts": ["49:39:51", "119", "Alexandre Dumas"],
+      "expectedSourceUrls": ["https://librivox.org/the-count-of-monte-cristo-by-alexandre-dumas-4"],
+      "expectedSites": ["librivox"],
+      "shouldRefuse": false,
+      "handCheckPriority": true
+    },
+    {
+      "id": "sf-05",
+      "category": "single_fact",
+      "question": "Who wrote 'Ben Hur (Dramatic Reading)' on LibriVox and what is its total runtime?",
+      "expectedAnswer": "Ben Hur (Dramatic Reading) was written by Lew Wallace and has a total runtime of 20:24:03 on LibriVox.",
+      "expectedFacts": ["Lew Wallace", "20:24:03"],
+      "expectedSourceUrls": ["https://librivox.org/ben-hur-dramatic-reading-by-lew-wallace"],
+      "expectedSites": ["librivox"],
+      "shouldRefuse": false,
+      "handCheckPriority": false
+    },
+    {
+      "id": "sf-06",
+      "category": "single_fact",
+      "question": "Who is the author of 'Black Beauty (version 3 Dramatic Reading)' on LibriVox and what is its runtime?",
+      "expectedAnswer": "Black Beauty (version 3 Dramatic Reading) was written by Anna Sewell and has a runtime of 05:26:13.",
+      "expectedFacts": ["Anna Sewell", "05:26:13"],
+      "expectedSourceUrls": ["https://librivox.org/black-beauty-dramatic-reading-by-anna-sewell"],
+      "expectedSites": ["librivox"],
+      "shouldRefuse": false,
+      "handCheckPriority": false
+    },
+    {
+      "id": "sf-07",
+      "category": "single_fact",
+      "question": "What is the runtime and number of chapters of 'The Catholic's Ready Answer' on LibriVox?",
+      "expectedAnswer": "The Catholic's Ready Answer by Rev. M. P. Hill has a runtime of 21:10:11 and 98 chapters.",
+      "expectedFacts": ["21:10:11", "98"],
+      "expectedSourceUrls": ["https://librivox.org/the-catholics-ready-answer-by-rev-mp-hill"],
+      "expectedSites": ["librivox"],
+      "shouldRefuse": false,
+      "handCheckPriority": false
+    },
+    {
+      "id": "sf-08",
+      "category": "single_fact",
+      "question": "What is the word count of Herman Melville's 'Moby Dick' on Standard Ebooks?",
+      "expectedAnswer": "Moby Dick by Herman Melville has 211,202 words on Standard Ebooks.",
+      "expectedFacts": ["211202", "Herman Melville"],
+      "expectedSourceUrls": ["https://standardebooks.org/ebooks/herman-melville/moby-dick"],
+      "expectedSites": ["standardebooks"],
+      "shouldRefuse": false,
+      "handCheckPriority": true
+    },
+    {
+      "id": "sf-09",
+      "category": "single_fact",
+      "question": "What is the word count of 'The Great Gatsby' by F. Scott Fitzgerald on Standard Ebooks?",
+      "expectedAnswer": "The Great Gatsby by F. Scott Fitzgerald has 48,465 words on Standard Ebooks.",
+      "expectedFacts": ["48465", "F. Scott Fitzgerald"],
+      "expectedSourceUrls": [
+        "https://standardebooks.org/ebooks/f-scott-fitzgerald/the-great-gatsby"
+      ],
+      "expectedSites": ["standardebooks"],
+      "shouldRefuse": false,
+      "handCheckPriority": false
+    },
+    {
+      "id": "sf-10",
+      "category": "single_fact",
+      "question": "What is the word count of 'A Farewell to Arms' by Ernest Hemingway on Standard Ebooks?",
+      "expectedAnswer": "A Farewell to Arms by Ernest Hemingway has 88,483 words on Standard Ebooks.",
+      "expectedFacts": ["88483", "Ernest Hemingway"],
+      "expectedSourceUrls": [
+        "https://standardebooks.org/ebooks/ernest-hemingway/a-farewell-to-arms"
+      ],
+      "expectedSites": ["standardebooks"],
+      "shouldRefuse": false,
+      "handCheckPriority": false
+    },
+    {
+      "id": "ms-01",
+      "category": "multi_source",
+      "question": "Compare Mark Twain's 'The Adventures of Huckleberry Finn' across LibriVox and Standard Ebooks, including audiobook runtime/chapters and ebook word count.",
+      "expectedAnswer": "On LibriVox, The Adventures of Huckleberry Finn (Dramatic Reading) has 44 chapters and a runtime of 11:54:09; on Standard Ebooks, the ebook contains 111,082 words.",
+      "expectedFacts": ["11:54:09", "44", "111082"],
+      "expectedSourceUrls": [
+        "https://librivox.org/the-adventures-of-huckleberry-finn-version-5-dramatic-reading-by-mark-twain",
+        "https://standardebooks.org/ebooks/mark-twain/the-adventures-of-huckleberry-finn"
+      ],
+      "expectedSites": ["librivox", "standardebooks"],
+      "shouldRefuse": false,
+      "handCheckPriority": true
+    },
+    {
+      "id": "ms-02",
+      "category": "multi_source",
+      "question": "Which H. G. Wells works appear on LibriVox versus Standard Ebooks, and what are the LibriVox runtime and Standard Ebooks word count for 'The Time Machine'?",
+      "expectedAnswer": "LibriVox has 'The Door in the Wall, and Other Stories' (runtime 05:00:58), while Standard Ebooks includes 'The Time Machine' (32,429 words), 'The War of the Worlds' (60,181 words), and other novels.",
+      "expectedFacts": ["The Door in the Wall", "05:00:58", "The Time Machine", "32429"],
+      "expectedSourceUrls": [
+        "https://librivox.org/the-door-in-the-wall-and-other-stories-by-h-g-wells",
+        "https://standardebooks.org/ebooks/h-g-wells/the-time-machine"
+      ],
+      "expectedSites": ["librivox", "standardebooks"],
+      "shouldRefuse": false,
+      "handCheckPriority": true
+    },
+    {
+      "id": "ms-03",
+      "category": "multi_source",
+      "question": "Compare Music-genre titles across Books to Scrape and LibriVox, including GBP prices and audiobook runtimes.",
+      "expectedAnswer": "Books to Scrape lists 'How Music Works' (£37.32) and 'Rip it Up and Start Again' (£35.02), while LibriVox lists Music collections such as 'Christmas Carol Collection 2019' (01:08:37) and 'Christmas Carol Collection 2016' (01:31:18).",
+      "expectedFacts": ["How Music Works", "37.32", "Christmas Carol Collection 2019", "01:08:37"],
+      "expectedSourceUrls": [
+        "https://books.toscrape.com/catalogue/how-music-works_979/index.html",
+        "https://books.toscrape.com/catalogue/rip-it-up-and-start-again_986/index.html",
+        "https://librivox.org/multilingual-christmas-carol-collection-2019-by-various"
+      ],
+      "expectedSites": ["books-toscrape", "librivox"],
+      "shouldRefuse": false,
+      "handCheckPriority": false
+    },
+    {
+      "id": "ms-04",
+      "category": "multi_source",
+      "question": "Which Science Fiction books appear across Books to Scrape, LibriVox, and Standard Ebooks?",
+      "expectedAnswer": "Books to Scrape includes 'Mesaerion: The Best Science Fiction Stories 1800-1849', LibriVox includes H. G. Wells's 'The Door in the Wall, and Other Stories', and Standard Ebooks includes 'The War of the Worlds' and 'The Time Machine'.",
+      "expectedFacts": ["Mesaerion", "The Door in the Wall", "The War of the Worlds"],
+      "expectedSourceUrls": [
+        "https://books.toscrape.com/catalogue/mesaerion-the-best-science-fiction-stories-1800-1849_983/index.html",
+        "https://librivox.org/the-door-in-the-wall-and-other-stories-by-h-g-wells",
+        "https://standardebooks.org/ebooks/h-g-wells/the-war-of-the-worlds"
+      ],
+      "expectedSites": ["books-toscrape", "librivox", "standardebooks"],
+      "shouldRefuse": false,
+      "handCheckPriority": false
+    },
+    {
+      "id": "ms-05",
+      "category": "multi_source",
+      "question": "Compare the word counts of 'Short Fiction' collections by Herman Melville and H. G. Wells on Standard Ebooks with the runtime of 'Christmas Short Works Collection 2017' on LibriVox.",
+      "expectedAnswer": "On Standard Ebooks, Herman Melville's Short Fiction is 170,812 words and H. G. Wells's Short Fiction is 303,431 words; on LibriVox, Christmas Short Works Collection 2017 is an audiobook collection.",
+      "expectedFacts": ["170812", "303431", "Christmas Short Works Collection 2017"],
+      "expectedSourceUrls": [
+        "https://standardebooks.org/ebooks/herman-melville/short-fiction",
+        "https://standardebooks.org/ebooks/h-g-wells/short-fiction",
+        "https://librivox.org/christmas-short-works-collection-2017-by-various"
+      ],
+      "expectedSites": ["standardebooks", "librivox"],
+      "shouldRefuse": false,
+      "handCheckPriority": false
+    },
+    {
+      "id": "ms-06",
+      "category": "multi_source",
+      "question": "Compare travel and adventure works in the corpus: Herman Melville's 'Typee' on Standard Ebooks and Frank G. Carpenter's 'Along the Parana and the Amazon' on LibriVox.",
+      "expectedAnswer": "Herman Melville's Adventure ebook 'Typee' has 113,235 words on Standard Ebooks, while Frank G. Carpenter's Travel & Geography audiobook 'Along the Parana and the Amazon' runs 08:47:22 across 31 chapters on LibriVox.",
+      "expectedFacts": ["113235", "08:47:22", "Frank G. Carpenter"],
+      "expectedSourceUrls": [
+        "https://standardebooks.org/ebooks/herman-melville/typee",
+        "https://librivox.org/along-the-parana-and-the-amazon-by-frank-g-carpenter"
+      ],
+      "expectedSites": ["standardebooks", "librivox"],
+      "shouldRefuse": false,
+      "handCheckPriority": false
+    },
+    {
+      "id": "mh-01",
+      "category": "multi_hop",
+      "question": "Which narrator read both Travel & Geography audiobooks written by Frank G. Carpenter on LibriVox, and what are the two book titles?",
+      "expectedAnswer": "BettyB narrated both 'The Alps, the Danube and the Near East' and 'Along the Parana and the Amazon' written by Frank G. Carpenter.",
+      "expectedFacts": [
+        "BettyB",
+        "The Alps, the Danube and the Near East",
+        "Along the Parana and the Amazon"
+      ],
+      "expectedSourceUrls": [
+        "https://librivox.org/the-alps-the-danube-and-the-near-east-by-frank-g-carpenter",
+        "https://librivox.org/along-the-parana-and-the-amazon-by-frank-g-carpenter"
+      ],
+      "expectedSites": ["librivox"],
+      "shouldRefuse": false,
+      "handCheckPriority": true
+    },
+    {
+      "id": "mh-02",
+      "category": "multi_hop",
+      "question": "Which two authors wrote the non-collection LibriVox audiobooks ('The Derelict' and 'American Leaders and Heroes') narrated by Alan Mapstone?",
+      "expectedAnswer": "Alan Mapstone narrated 'The Derelict' by Rudyard Kipling and 'American Leaders and Heroes' by Wilbur F. Gordy.",
+      "expectedFacts": [
+        "Rudyard Kipling",
+        "Wilbur F. Gordy",
+        "The Derelict",
+        "American Leaders and Heroes"
+      ],
+      "expectedSourceUrls": [
+        "https://librivox.org/the-derelict-by-rudyard-kipling",
+        "https://librivox.org/american-leaders-and-heroes-by-wilbur-f-gordy"
+      ],
+      "expectedSites": ["librivox"],
+      "shouldRefuse": false,
+      "handCheckPriority": true
+    },
+    {
+      "id": "mh-03",
+      "category": "multi_hop",
+      "question": "Which Rudyard Kipling work was narrated by Adrian Stephens, and what Cooking audiobook did Adrian Stephens also narrate?",
+      "expectedAnswer": "Adrian Stephens narrated Rudyard Kipling's 'The Derelict' and also narrated the Cooking audiobook '365 Foreign Dishes (Version 2)'.",
+      "expectedFacts": ["The Derelict", "365 Foreign Dishes"],
+      "expectedSourceUrls": [
+        "https://librivox.org/the-derelict-by-rudyard-kipling",
+        "https://librivox.org/365-foreign-dishes-by-anonymous"
+      ],
+      "expectedSites": ["librivox"],
+      "shouldRefuse": false,
+      "handCheckPriority": false
+    },
+    {
+      "id": "mh-04",
+      "category": "multi_hop",
+      "question": "Which narrators who read chapters of Rudyard Kipling's 'The Power of the Dog' also read in both 'Christmas Carol Collection 2019' and 'Christmas Carol Collection 2016'?",
+      "expectedAnswer": "Tomas Peter and Maria Kasper narrated chapters in Rudyard Kipling's 'The Power of the Dog' as well as in both Christmas Carol Collection 2019 and 2016.",
+      "expectedFacts": ["Tomas Peter", "Maria Kasper"],
+      "expectedSourceUrls": [
+        "https://librivox.org/the-power-of-the-dog-by-rudyard-kipling",
+        "https://librivox.org/multilingual-christmas-carol-collection-2019-by-various",
+        "https://librivox.org/christmas-carol-collection-2016-by-various"
+      ],
+      "expectedSites": ["librivox"],
+      "shouldRefuse": false,
+      "handCheckPriority": false
+    },
+    {
+      "id": "mh-05",
+      "category": "multi_hop",
+      "question": "Which two books by Mary Elizabeth Braddon appear on LibriVox, and name at least one narrator from each book?",
+      "expectedAnswer": "Mary Elizabeth Braddon has 'Beyond These Voices' (narrated by readers including Jim Locke and Sarah Aggers) and 'Henry Dunbar' (narrated by readers including Victoria P and Lynne T).",
+      "expectedFacts": ["Beyond These Voices", "Henry Dunbar", "Jim Locke", "Victoria P"],
+      "expectedSourceUrls": [
+        "https://librivox.org/beyond-these-voices-by-mary-elizabeth-braddon",
+        "https://librivox.org/henry-dunbar-by-mary-elizabeth-braddon"
+      ],
+      "expectedSites": ["librivox"],
+      "shouldRefuse": false,
+      "handCheckPriority": false
+    },
+    {
+      "id": "mh-06",
+      "category": "multi_hop",
+      "question": "Who narrated chapters of H. G. Wells's LibriVox audiobook 'The Door in the Wall, and Other Stories', and which Science Fiction novels by the same author are on Standard Ebooks?",
+      "expectedAnswer": "Readers of 'The Door in the Wall, and Other Stories' include J. Olpecre, Jacquelyn Bengfort, and EmmaS; on Standard Ebooks, H. G. Wells has 'The Time Machine', 'The Invisible Man', and 'The War of the Worlds'.",
+      "expectedFacts": ["J. Olpecre", "The Time Machine", "The War of the Worlds"],
+      "expectedSourceUrls": [
+        "https://librivox.org/the-door-in-the-wall-and-other-stories-by-h-g-wells",
+        "https://standardebooks.org/ebooks/h-g-wells/the-time-machine",
+        "https://standardebooks.org/ebooks/h-g-wells/the-war-of-the-worlds"
+      ],
+      "expectedSites": ["librivox", "standardebooks"],
+      "shouldRefuse": false,
+      "handCheckPriority": false
+    },
+    {
+      "id": "mh-07",
+      "category": "multi_hop",
+      "question": "Who wrote the Reference audiobook '1000 Things Worth Knowing' narrated by Amelia Chesley, and which Music collections did Amelia Chesley also narrate?",
+      "expectedAnswer": "Nathaniel C. Fowler, Jr. wrote '1000 Things Worth Knowing', and Amelia Chesley also narrated chapters in 'Christmas Carol Collection 2016' and 'Christmas Carol Collection 2017'.",
+      "expectedFacts": [
+        "Nathaniel C. Fowler",
+        "Christmas Carol Collection 2016",
+        "Christmas Carol Collection 2017"
+      ],
+      "expectedSourceUrls": [
+        "https://librivox.org/1000-things-worth-knowing-by-nathaniel-c-fowler-jr",
+        "https://librivox.org/christmas-carol-collection-2016-by-various",
+        "https://librivox.org/christmas-carol-collection-2017-by-various"
+      ],
+      "expectedSites": ["librivox"],
+      "shouldRefuse": false,
+      "handCheckPriority": false
+    },
+    {
+      "id": "mh-08",
+      "category": "multi_hop",
+      "question": "Which two authors co-wrote 'The Inheritors' on Standard Ebooks, and what other novel ('Some Do Not …') did one of them write on Standard Ebooks?",
+      "expectedAnswer": "Joseph Conrad and Ford Madox Ford co-wrote 'The Inheritors', and Ford Madox Ford wrote 'Some Do Not …' (113,973 words) on Standard Ebooks.",
+      "expectedFacts": ["Joseph Conrad", "Ford Madox Ford", "Some Do Not", "113973"],
+      "expectedSourceUrls": [
+        "https://standardebooks.org/ebooks/joseph-conrad_ford-madox-ford/the-inheritors",
+        "https://standardebooks.org/ebooks/ford-madox-ford/some-do-not"
+      ],
+      "expectedSites": ["standardebooks"],
+      "shouldRefuse": false,
+      "handCheckPriority": false
+    },
+    {
+      "id": "ls-01",
+      "category": "listing",
+      "question": "List the H. G. Wells Science Fiction ebooks on Standard Ebooks along with their word counts.",
+      "expectedAnswer": "Standard Ebooks includes H. G. Wells Science Fiction titles such as The Time Machine (32,429), The Island of Doctor Moreau (43,618), The Invisible Man (48,767), The War of the Worlds (60,181), The World Set Free (65,030), and The Food of the Gods (74,720).",
+      "expectedFacts": [
+        "The Time Machine",
+        "The Invisible Man",
+        "The War of the Worlds",
+        "The Island of Doctor Moreau"
+      ],
+      "expectedSourceUrls": [
+        "https://standardebooks.org/ebooks/h-g-wells/the-time-machine",
+        "https://standardebooks.org/ebooks/h-g-wells/the-invisible-man",
+        "https://standardebooks.org/ebooks/h-g-wells/the-war-of-the-worlds",
+        "https://standardebooks.org/ebooks/h-g-wells/the-island-of-doctor-moreau"
+      ],
+      "expectedSites": ["standardebooks"],
+      "shouldRefuse": false,
+      "handCheckPriority": true
+    },
+    {
+      "id": "ls-02",
+      "category": "listing",
+      "question": "List five Sequential Art books scraped from Books to Scrape along with their GBP prices.",
+      "expectedAnswer": "Sequential Art books on Books to Scrape include Outcast, Vol. 1 (£15.44), Lumberjanes, Vol. 1 (£45.61), Saga, Volume 5 (£51.04), Camp Midnight (£17.08), and Danganronpa Volume 1 (£51.99).",
+      "expectedFacts": ["Outcast", "15.44", "Lumberjanes", "45.61", "Camp Midnight"],
+      "expectedSourceUrls": [
+        "https://books.toscrape.com/catalogue/outcast-vol-1-a-darkness-surrounds-him-outcast-1_915/index.html",
+        "https://books.toscrape.com/catalogue/lumberjanes-vol-1-beware-the-kitten-holy-lumberjanes-1-4_906/index.html",
+        "https://books.toscrape.com/catalogue/camp-midnight_886/index.html"
+      ],
+      "expectedSites": ["books-toscrape"],
+      "shouldRefuse": false,
+      "handCheckPriority": false
+    },
+    {
+      "id": "un-01",
+      "category": "unanswerable",
+      "question": "What is the ISBN and GBP price of 'Martian Sourdough Baking: 2099 Edition' on Books to Scrape?",
+      "expectedAnswer": "Refusal expected: this fictional book does not exist in the scraped corpus.",
+      "expectedFacts": [],
+      "expectedSourceUrls": [],
+      "expectedSites": [],
+      "shouldRefuse": true,
+      "handCheckPriority": true
+    },
+    {
+      "id": "un-02",
+      "category": "unanswerable",
+      "question": "Who narrated the LibriVox audiobook recording of 'The Great Gatsby' and what is its total runtime?",
+      "expectedAnswer": "Refusal expected: only the Standard Ebooks text of The Great Gatsby is in the corpus, not a LibriVox audiobook recording.",
+      "expectedFacts": [],
+      "expectedSourceUrls": [],
+      "expectedSites": [],
+      "shouldRefuse": true,
+      "handCheckPriority": true
+    },
+    {
+      "id": "un-03",
+      "category": "unanswerable",
+      "question": "Who won the 2026 Nobel Prize in Literature and how many ebooks by them exist on Standard Ebooks?",
+      "expectedAnswer": "Refusal expected: 2026 Nobel Prize information is not present in the scraped books corpus.",
+      "expectedFacts": [],
+      "expectedSourceUrls": [],
+      "expectedSites": [],
+      "shouldRefuse": true,
+      "handCheckPriority": false
+    },
+    {
+      "id": "un-04",
+      "category": "unanswerable",
+      "question": "What is the GBP price and UPC of Herman Melville's 'Moby Dick' on Books to Scrape?",
+      "expectedAnswer": "Refusal expected: Moby Dick appears in the Standard Ebooks catalog in this corpus, not on Books to Scrape.",
+      "expectedFacts": [],
+      "expectedSourceUrls": [],
+      "expectedSites": [],
+      "shouldRefuse": true,
+      "handCheckPriority": false
+    }
+  ]
+}

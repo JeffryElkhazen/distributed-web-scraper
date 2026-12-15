@@ -15,3 +15,5 @@ export * from './graph/deterministic-extractor.js';
 export * from './graph/llm-extractor.js';
 export * from './graph/entity-resolver.js';
 export * from './graph/graphrag-service.js';
+export * from './eval/types.js';
+export * from './eval/metrics.js';

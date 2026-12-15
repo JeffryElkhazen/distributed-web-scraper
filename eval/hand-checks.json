@@ -1,0 +1,65 @@
+{
+  "instructions": "After running `npm run eval:phase2`, review these 10 priority questions against eval/results.json, set `humanCorrect` to true or false, and re-run `npm run eval:phase2` (or inspect agreement via `computeHumanAgreement`).",
+  "checks": [
+    {
+      "questionId": "sf-01",
+      "category": "single_fact",
+      "humanCorrect": null,
+      "notes": ""
+    },
+    {
+      "questionId": "sf-04",
+      "category": "single_fact",
+      "humanCorrect": null,
+      "notes": ""
+    },
+    {
+      "questionId": "sf-08",
+      "category": "single_fact",
+      "humanCorrect": null,
+      "notes": ""
+    },
+    {
+      "questionId": "ms-01",
+      "category": "multi_source",
+      "humanCorrect": null,
+      "notes": ""
+    },
+    {
+      "questionId": "ms-02",
+      "category": "multi_source",
+      "humanCorrect": null,
+      "notes": ""
+    },
+    {
+      "questionId": "mh-01",
+      "category": "multi_hop",
+      "humanCorrect": null,
+      "notes": ""
+    },
+    {
+      "questionId": "mh-02",
+      "category": "multi_hop",
+      "humanCorrect": null,
+      "notes": ""
+    },
+    {
+      "questionId": "ls-01",
+      "category": "listing",
+      "humanCorrect": null,
+      "notes": ""
+    },
+    {
+      "questionId": "un-01",
+      "category": "unanswerable",
+      "humanCorrect": null,
+      "notes": ""
+    },
+    {
+      "questionId": "un-02",
+      "category": "unanswerable",
+      "humanCorrect": null,
+      "notes": ""
+    }
+  ]
+}

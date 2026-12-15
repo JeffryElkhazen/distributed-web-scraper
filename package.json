@@ -18,7 +18,11 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "export:sample": "tsx scripts/export-sample-data.ts",
-    "benchmark:scaling": "tsx scripts/benchmark-scaling.ts"
+    "benchmark:scaling": "tsx scripts/benchmark-scaling.ts",
+    "seed:phase2": "tsx scripts/seed-from-export.ts",
+    "eval:phase2": "tsx scripts/run-eval.ts",
+    "audit:merges": "tsx scripts/audit-merges.ts",
+    "dump:db": "tsx scripts/dump-database.ts"
   },
   "devDependencies": {
     "@eslint/js": "^9.18.0",

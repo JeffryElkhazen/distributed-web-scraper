@@ -93,4 +93,4 @@ Every micro-task follows a strict **4-step gated loop**:
 
 - [x] **Task 2.11 — Phase 2 REST API Endpoints & OpenAPI Docs (`apps/api`)**
 - [x] **Task 2.12 — Phase 2 Web UI: Ask Page & Interactive Cytoscape.js Graph View (`apps/web`)**
-- [ ] **Task 2.13 — Part B Evaluation (30 Checked Questions), Comparisons, DB Dump, Report & Video Script**
+- [x] **Task 2.13 — Part B Evaluation (30 Checked Questions), Comparisons, DB Dump, Report & Video Script**

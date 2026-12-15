@@ -27,7 +27,11 @@ A genuinely distributed, fault-tolerant web crawler built with **Node.js (v22 LT
 # Optional: customize environment variables locally (never commit .env)
 cp .env.example .env
 
-# Build and start PostgreSQL, Redis, Test Server, API, Worker, and Web UI
+# Start Ollama locally (or run `docker compose --profile ollama up -d`) and pull models:
+ollama pull qwen2.5:7b
+ollama pull nomic-embed-text
+
+# Build and start PostgreSQL (pgvector), Redis, Test Server, API, Worker, and Web UI
 docker compose up --build
 ```
 
@@ -140,12 +144,19 @@ docker compose down -v
 
 ### Graded Artifacts Included in Repo
 
-- **Technical Report (PDF):** [`docs/report/phase1-report.pdf`](./docs/report/phase1-report.pdf) _(source: [`docs/report/phase1-report.md`](./docs/report/phase1-report.md))_
+- **Phase 2 Technical Report:** [`docs/report/phase2-report.md`](./docs/report/phase2-report.md) _(Phase 1: [`phase1-report.pdf`](./docs/report/phase1-report.pdf) / [`phase1-report.md`](./docs/report/phase1-report.md))_
+- **Phase 2 Evaluation Suite (30 Questions):** [`eval/questions.json`](./eval/questions.json), [`eval/hand-checks.json`](./eval/hand-checks.json), and [`eval/README.md`](./eval/README.md)
+- **Knowledge Graph Ontology & Prompts:** [`graph/ontology.md`](./graph/ontology.md) & [`prompts/README.md`](./prompts/README.md)
 - **Sample Data Export:** [`exports/sample-export.json`](./exports/sample-export.json) _(120 cleaned documents per site + multi-version history)_
 - **Scaling Benchmark Results:** [`exports/benchmark-report.md`](./exports/benchmark-report.md) & [`exports/benchmark-results.json`](./exports/benchmark-results.json)
-- **Demo Video Walkthrough Script:** [`docs/report/demo-video-script.md`](./docs/report/demo-video-script.md)
+- **Demo Video Walkthrough Scripts:** [`docs/report/phase2-demo-video-script.md`](./docs/report/phase2-demo-video-script.md) & [`docs/report/demo-video-script.md`](./docs/report/demo-video-script.md)
 
-### Local Build, Lint, Tests & Scripts
+### Phase 2 Endpoints & Web UI Tabs
+
+- **API (`http://localhost:3000/docs`):** `GET /search/hybrid`, `POST /ask` (`mode: "rag" | "graph"`), `GET /graph/nodes`, `GET /graph/nodes/:id/neighbors?depth=`, `GET /index/stats`, `POST /index/reindex` (`admin` only, `202 Accepted`)
+- **Web UI (`http://localhost:8080`):** **Dashboard** (Phase 2 chunk/KG/cache/cost/queue telemetry + admin re-index), **Search & Browse** (`Full-Text` / `Hybrid FTS + Vector` toggle), **Ask (RAG / GraphRAG)** (inline `[N]` citations, refusal detection, subgraph preview), and **Graph Explorer** (interactive Cytoscape.js canvas + edge provenance)
+
+### Local Build, Lint, Tests & Phase 2 Scripts
 
 ```bash
 # Install dependencies locally
@@ -157,6 +168,16 @@ npm run typecheck
 npm run lint
 npm run format:check
 npm run test:coverage
+
+# Seed PostgreSQL from exports/sample-export.json and enqueue compact + broad RAG & KG indexing
+npm run seed:phase2 -- --index
+
+# Run the 30-question Part B evaluation across compact, broad, rerank, and GraphRAG
+npm run eval:phase2
+
+# Export 20+ entity-resolution merge audits and full PostgreSQL database dump
+npm run audit:merges
+npm run dump:db
 
 # Run the 550-page scaling benchmark across 1, 2, and 4 workers (requires Docker stack running)
 npm run benchmark:scaling
@@ -170,7 +191,9 @@ npm run export:sample
 ## Monorepo Architecture
 
 - `packages/shared` — Strict Zod schemas (`env`, structured `ContentBlock`s, `CleanedDocument`), domain types, and benchmark math
-- `packages/db` — PostgreSQL 16 SQL migrations, `GIN` Full-Text Search index, idempotent versioned repositories, and sample data exporter
+- `packages/llm` — Swappable `ModelProvider` (`ollama` / `openai`), prompt template loader, SHA-256 cache wrapper, and USD/hosted-equivalent cost accounting
+- `packages/rag` — Structure-aware chunking (`compact`/`broad`, table-safe), hybrid FTS+`pgvector` RRF retrieval, LLM re-ranker, citation verification, hybrid KG extraction, two-tier entity resolution, `GraphRagService`, and Part B evaluation metrics
+- `packages/db` — PostgreSQL 16 + `pgvector` SQL migrations, `GIN` Full-Text Search index, `document_chunks`, Knowledge Graph (`kg_node`, `kg_alias`, `kg_edge`, `kg_evidence`, `kg_merge_audit`), model cache/usage ledger, and sample data exporter
 - `packages/scraper` — URL normalizer, `robots.txt` cache, atomic Redis Lua token-bucket rate limiter, retry policy (`Retry-After` + jitter), Cheerio structured cleaner, dual HTTP/Playwright fetcher, and site adapters
 - `packages/queue` — BullMQ `crawl-jobs` queue, custom `Retry-After` backoff, and Redis coordination primitives
 - `apps/worker` — Stateless crawler worker container (`mcr.microsoft.com/playwright:v1.50.0-noble`)
