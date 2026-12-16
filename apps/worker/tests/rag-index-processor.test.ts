@@ -259,6 +259,47 @@ describe('processRagIndexJob', () => {
     });
   });
 
+  it('skips kg-extract fan-out when chunkProfile is broad to avoid duplicate KG extraction', async () => {
+    const { provider } = createSpyModelProvider();
+    const { deps } = createDeps(makeDoc(), provider);
+    const enqueueKgExtractJob = vi.fn(async () => undefined);
+    const getActiveChunksForDocument = vi.fn(async () => [
+      {
+        id: 'chunk-broad-1',
+        document_id: 'doc-1',
+        document_version: 2,
+        site: 'librivox',
+        source_url: baseJob.sourceUrl,
+        title: 'Pride and Prejudice',
+        chunk_profile: 'broad' as const,
+        chunk_index: 0,
+        heading_path: ['Pride and Prejudice'],
+        block_types: ['metadata'],
+        content_text: 'author: Jane Austen',
+        token_count: 5,
+        content_hash: 'e'.repeat(64),
+        embedding_model: 'nomic-embed-text',
+        is_active: true,
+        created_at: '2026-12-14T12:00:00.000Z',
+      },
+    ]);
+
+    const outcome = await processRagIndexJob(
+      { ...baseJob, chunkProfile: 'broad' },
+      {
+        ...deps,
+        enqueueKgExtractJob,
+        dbOps: {
+          ...deps.dbOps,
+          getActiveChunksForDocument,
+        },
+      },
+    );
+
+    expect(outcome.status).toBe('indexed');
+    expect(enqueueKgExtractJob).not.toHaveBeenCalled();
+  });
+
   it('prunes stale KG evidence on version > 1 re-index and prunes removed document KG evidence', async () => {
     const { provider } = createSpyModelProvider();
     const pruneStaleDocumentKgEvidence = vi.fn(async () => ({

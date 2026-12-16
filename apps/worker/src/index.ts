@@ -309,7 +309,7 @@ async function main(): Promise<void> {
     },
     {
       connection: parseRedisConnection(env.REDIS_URL),
-      concurrency: 1,
+      concurrency: 2,
       lockDuration: 120_000,
       stalledInterval: 15_000,
       maxStalledCount: 3,

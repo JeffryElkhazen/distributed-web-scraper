@@ -225,6 +225,14 @@ describe('processKgExtractJob', () => {
     });
   });
 
+  it('skips non-compact chunk profiles to avoid duplicate KG extraction', async () => {
+    const { deps, upsertNodeSpy, upsertEdgeSpy } = createDeps(makeDoc(), [makeChunk()]);
+    const outcome = await processKgExtractJob({ ...baseJob, chunkProfile: 'broad' }, deps);
+    expect(outcome.status).toBe('skipped_non_compact_profile');
+    expect(upsertNodeSpy).not.toHaveBeenCalled();
+    expect(upsertEdgeSpy).not.toHaveBeenCalled();
+  });
+
   it('resolves Tier 1 surface forms and Tier 2 compatible initials and records merge audits', async () => {
     const recordKgMergeAudit = vi.fn(async () => undefined);
     const findKgNodesByTypeAndSurname = vi.fn(async () => [

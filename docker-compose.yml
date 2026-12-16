@@ -175,10 +175,20 @@ services:
     profiles: ['ollama']
     image: ollama/ollama:latest
     restart: unless-stopped
+    environment:
+      OLLAMA_MAX_LOADED_MODELS: '2'
+      OLLAMA_NUM_PARALLEL: '2'
     ports:
       - '${OLLAMA_PORT:-11434}:11434'
     volumes:
       - ollama_data:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
 
 volumes:
   postgres_data:

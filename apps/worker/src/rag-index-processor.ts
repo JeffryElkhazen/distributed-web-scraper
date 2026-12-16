@@ -146,7 +146,11 @@ export async function processRagIndexJob(
     });
   }
 
-  if (deps.enqueueKgExtractJob && deps.dbOps.getActiveChunksForDocument) {
+  if (
+    job.chunkProfile === 'compact' &&
+    deps.enqueueKgExtractJob &&
+    deps.dbOps.getActiveChunksForDocument
+  ) {
     const activeChunks = await deps.dbOps.getActiveChunksForDocument(doc.id, job.chunkProfile);
     for (const chunk of activeChunks) {
       await deps.enqueueKgExtractJob({

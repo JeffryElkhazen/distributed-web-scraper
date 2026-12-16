@@ -73,6 +73,7 @@ export interface KgExtractJobOutcome {
     | 'skipped_table_chunk'
     | 'skipped_missing'
     | 'skipped_stale_version'
+    | 'skipped_non_compact_profile'
     | 'rejected_invalid_ontology';
   readonly nodesPersisted?: number;
   readonly edgesPersisted?: number;
@@ -225,6 +226,10 @@ export async function processKgExtractJob(
   job: KgExtractJobPayload,
   deps: KgExtractWorkerDeps,
 ): Promise<KgExtractJobOutcome> {
+  if (job.chunkProfile !== 'compact') {
+    return Object.freeze({ status: 'skipped_non_compact_profile' });
+  }
+
   const doc = await deps.dbOps.getDocumentById(job.documentId);
   if (!doc || doc.status === 'removed') {
     return Object.freeze({ status: 'skipped_missing' });
